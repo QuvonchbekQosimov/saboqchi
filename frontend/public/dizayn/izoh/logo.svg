@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Saboqchi</title>
+  <path fill="#174c53" d="M5 9h42a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H28L13 59V49H5z"/>
+  <path fill="#fff2dc" d="M17 29a9 9 0 0 1 10-9 10 10 0 0 0 0 18 9 9 0 0 1-10-9z"/>
+  <circle cx="39" cy="29" r="9" fill="#f99263"/>
+</svg>

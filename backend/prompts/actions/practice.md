@@ -1,0 +1,1 @@
+Mustaqil mashqni och. O‘zlashtirishda yangi o‘xshash vazifa, himoyada materialdan bir savol, dars o‘tishda mashq ko‘rsatmasi ber. practiceFocus berilgan bo‘lsa, shu mavzuda bitta aniq vazifa ber. Vazifa foydalanuvchi mustaqil javob bera oladigan shaklda bo‘lsin. Tayyor javobni ochma.

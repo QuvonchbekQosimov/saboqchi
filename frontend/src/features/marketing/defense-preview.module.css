@@ -1,0 +1,162 @@
+.defense-preview {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-line);
+  border-radius: 23px;
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  box-shadow: 0 20px 52px var(--theme-ink)14, 0 3px 9px var(--theme-ink)0d;
+}
+
+.defense-preview__header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: clamp(18px, 3vw, 30px);
+  background: var(--theme-deep);
+  color: var(--theme-on-brand);
+}
+
+.defense-preview__board-icon {
+  flex: 0 0 auto;
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--theme-deep-text);
+  color: var(--theme-ink);
+}
+
+.defense-preview__eyebrow {
+  margin: 0 0 4px;
+  color: var(--theme-deep-text);
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.defense-preview__header h3 {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 800;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.defense-preview__body {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 3vw, 30px);
+}
+
+.defense-preview__student {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 18px;
+  padding: 12px 15px;
+  border-radius: 0 10px 10px 0;
+  border-inline-start: 3px solid var(--theme-brand);
+  background: var(--theme-panel);
+  color: var(--theme-muted);
+  font-size: .93rem;
+  line-height: 1.5;
+}
+
+.defense-preview__student strong {
+  color: var(--theme-ink);
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.defense-preview__committee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.defense-preview__committee button,
+.defense-preview__answer-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-control);
+  border-radius: 9px;
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  text-align: start;
+  font-size: .88rem;
+  font-weight: 800;
+  transition: background-color .18s, border-color .18s, color .18s;
+}
+
+.defense-preview__committee button svg,
+.defense-preview__answer-button svg {
+  flex-shrink: 0;
+}
+
+.defense-preview__committee button[aria-pressed="true"] {
+  border-color: var(--theme-brand);
+  background: var(--theme-brand);
+  color: var(--theme-on-brand);
+}
+
+.defense-preview__committee button[aria-pressed="false"]:hover,
+.defense-preview__answer-button:hover {
+  border-color: var(--theme-brand);
+  background: var(--theme-tint);
+}
+
+.defense-preview__question {
+  padding: 16px 0 15px;
+}
+
+.defense-preview__question p {
+  margin: 0;
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 850;
+  line-height: 1.38;
+  letter-spacing: -.025em;
+  animation: defense-question-in .24s ease both;
+}
+
+.defense-preview__answer-button {
+  align-self: flex-start;
+  color: var(--theme-brand);
+}
+
+.defense-preview__answer-button svg { transition: transform .18s; }
+.defense-preview__answer-button[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.defense-preview__answer {
+  margin-top: 12px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: var(--theme-success-bg);
+  color: var(--theme-success);
+  font-size: .94rem;
+  line-height: 1.58;
+  animation: defense-question-in .24s ease both;
+}
+
+.defense-preview__answer p { margin: 0; }
+
+@keyframes defense-question-in {
+  from { opacity: .5; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .defense-preview button,
+  .defense-preview__answer-button svg,
+  .defense-preview__question p,
+  .defense-preview__answer { animation: none; transition: none; }
+}
+
+@media (min-width: 741px) and (max-height: 760px) {
+  .defense-preview__header, .defense-preview__body { padding: 15px 18px; }
+  .defense-preview__student { margin-bottom: 12px; padding: 9px 11px; }
+  .defense-preview__committee button { padding-inline: 9px; }
+  .defense-preview__question { padding-block: 10px; }
+}

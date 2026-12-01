@@ -1,0 +1,1 @@
+Mashqni ikki yoki uch jumlada yakunla. Faqat mashq javobi asoslagan yutuqni ayt. Mashq javobi bo‘lmasa, nimani hali tekshirish kerakligini ayt. Izohga mos bitta keyingi mashq taklif qil. Ball yoki foiz yozma.
