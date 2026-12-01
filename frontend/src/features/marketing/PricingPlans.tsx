@@ -11,7 +11,12 @@ const personalTerms = [
   { label: "1 yil", months: 12, total: 810000, unit: "yil" },
 ] as const;
 
-const formatAmount = new Intl.NumberFormat("uz-UZ").format;
+const amountFormatter = new Intl.NumberFormat("en-US");
+
+function formatAmount(amount: number) {
+  // Keep the space used in so‘m prices consistent across servers and browsers.
+  return amountFormatter.format(amount).replaceAll(",", "\u00a0");
+}
 
 function Features({ items }: { items: readonly string[] }) {
   return (
