@@ -1,0 +1,214 @@
+.entry {
+  width: min(1080px, 91%);
+  margin-inline: auto;
+  padding-block: clamp(36px, 5.5vw, 84px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(18px, 4vw, 55px);
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(20px, 3.4vw, 42px);
+  border: 1px solid var(--theme-line);
+  border-radius: 18px;
+  background: var(--theme-surface);
+}
+
+.panel .title {
+  font: 765 clamp(2.25rem, 4.1vw, 3.8rem) / 1.04 "Outfit Variable", "Manrope Variable", sans-serif;
+  letter-spacing: -.048em;
+}
+
+.form {
+  display: grid;
+  gap: 17px;
+  margin-block-start: clamp(20px, 3vw, 34px);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: .9rem;
+  font-weight: 720;
+}
+
+.field input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--theme-control);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  font-size: 1rem;
+  font-weight: 520;
+}
+
+.field small {
+  color: var(--theme-muted);
+  font-size: .8rem;
+  font-weight: 580;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-inline-end: 52px;
+}
+
+.passwordToggle {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  min-width: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--theme-muted);
+}
+
+.passwordToggle:hover {
+  background: var(--theme-panel);
+  color: var(--theme-brand-text);
+}
+
+.panel .primary, .panel .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--theme-brand);
+  border-radius: 8px;
+  background: var(--theme-brand);
+  color: var(--theme-on-brand);
+  font: inherit;
+  font-weight: 750;
+}
+
+.panel .primary:hover {
+  background: var(--theme-brand-hover);
+}
+
+.panel .secondary {
+  border-color: var(--theme-control);
+  background: var(--theme-surface);
+  color: var(--theme-brand-text);
+}
+
+.panel .secondary:hover {
+  background: var(--theme-panel);
+}
+
+.panel button:disabled {
+  opacity: .72;
+  cursor: wait;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--theme-danger-bg);
+  color: var(--theme-danger);
+  font-size: .88rem;
+}
+
+.switch {
+  margin: 20px 0 0;
+  color: var(--theme-muted);
+  font-size: .88rem;
+}
+
+.entry .switch a, .entry .preview a {
+  color: var(--theme-brand-text);
+  font-weight: 780;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.entry .switch a {
+  white-space: nowrap;
+}
+
+.preview {
+  padding: clamp(18px, 3vw, 38px);
+  border: 1px solid var(--theme-line);
+  border-radius: 18px;
+  background: var(--theme-panel);
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--theme-surface);
+}
+
+.preview a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-block-start: 13px;
+}
+
+.profile {
+  width: min(620px, 91%);
+  margin: clamp(32px, 5vw, 70px) auto;
+}
+
+.profileDetails {
+  display: grid;
+  gap: 15px;
+  margin: 25px 0;
+}
+
+.profileDetails dt {
+  color: var(--theme-muted);
+  font-size: .88rem;
+  font-weight: 750;
+}
+
+.profileDetails dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-block-start: 20px;
+}
+
+.profile .error {
+  margin-block: 18px 10px;
+}
+
+@media (max-width: 780px) {
+  .entry {
+    max-width: 485px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    padding: 7px 18px;
+  }
+
+  .preview img {
+    display: none;
+  }
+
+  .preview a {
+    margin-block-start: 0;
+  }
+}

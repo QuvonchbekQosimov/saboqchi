@@ -1,0 +1,262 @@
+.pricing {
+  width: min(1180px, 91%);
+  margin-inline: auto;
+  padding-block: clamp(36px, 5.5vw, 78px) clamp(46px, 6vw, 88px);
+}
+
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin-block-end: clamp(25px, 3.4vw, 44px);
+}
+
+.intro .title {
+  font: 760 clamp(3.1rem, 8vw, 6.4rem) / .94 "Outfit Variable", "Manrope Variable", sans-serif;
+  letter-spacing: -.055em;
+}
+
+.availability {
+  padding: 10px 18px;
+  border-inline-start: 3px solid var(--theme-brand);
+  background: var(--theme-panel);
+}
+
+.availability strong {
+  font-weight: 800;
+  color: var(--theme-brand-text);
+}
+
+.availability p {
+  margin: 3px 0 0;
+  color: var(--theme-muted);
+  font-size: .9rem;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(13px, 1.6vw, 22px);
+}
+
+.plan {
+  --plan-muted: var(--theme-muted);
+  --plan-line: var(--theme-line);
+  --plan-mark: var(--theme-brand-text);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 2.6vw, 34px);
+  border: 1px solid var(--plan-line);
+  border-radius: 18px;
+  background: var(--theme-surface);
+}
+
+.personal {
+  --plan-muted: var(--theme-deep-text);
+  --plan-line: color-mix(in srgb, var(--theme-on-brand) 30%, var(--theme-deep));
+  --plan-mark: var(--theme-deep-text);
+  background: var(--theme-deep);
+  color: var(--theme-on-brand);
+}
+
+.planHeader h2 {
+  margin: 0;
+  font-size: clamp(1.42rem, 2.18vw, 1.92rem);
+  font-weight: 820;
+  line-height: 1.13;
+  letter-spacing: -.036em;
+}
+
+.planHeader p {
+  margin: 6px 0 0;
+  color: var(--plan-muted);
+  font-size: .9rem;
+}
+
+.price {
+  display: grid;
+  gap: 5px;
+  margin: 25px 0 0;
+}
+
+.price strong {
+  font: 730 clamp(2.55rem, 4vw, 3.65rem) / 1 "Outfit Variable", "Manrope Variable", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+}
+
+.price span,
+.monthly {
+  color: var(--plan-muted);
+  font-size: .875rem;
+  font-weight: 670;
+}
+
+.monthly {
+  min-block-size: 1.5em;
+  margin: 4px 0 0;
+}
+
+.termField {
+  min-inline-size: 0;
+  margin: 17px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.termField legend {
+  margin-block-end: 7px;
+  padding: 0;
+  color: var(--plan-muted);
+  font-size: .8rem;
+  font-weight: 730;
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--plan-line);
+  border-radius: 9px;
+}
+
+.term {
+  position: relative;
+}
+
+.term input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.term span {
+  display: grid;
+  min-block-size: 44px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--theme-on-brand);
+  font-size: .85rem;
+  font-weight: 770;
+}
+
+.term:hover span {
+  background: var(--plan-line);
+}
+
+.term input:checked + span {
+  background: var(--theme-on-brand);
+  color: var(--theme-deep);
+}
+
+.term input:focus-visible + span {
+  outline: 2px solid var(--theme-on-brand);
+  outline-offset: 2px;
+}
+
+.features {
+  display: grid;
+  gap: 11px;
+  margin: 19px 0 16px;
+  padding: 15px 0 0;
+  border-block-start: 1px solid var(--plan-line);
+  list-style: none;
+}
+
+.features li {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  font-size: .91rem;
+}
+
+.features svg {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--plan-mark);
+}
+
+.planNote {
+  margin: 0 0 19px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: var(--theme-panel);
+  color: var(--plan-muted);
+  font-size: .82rem;
+}
+
+.planNote strong {
+  display: block;
+  margin-block-end: 2px;
+  color: var(--theme-ink);
+}
+
+.plan .action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-block-start: auto;
+  padding: 10px 13px;
+  border: 1px solid var(--theme-control);
+  border-radius: 8px;
+  color: var(--theme-brand-text);
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.action svg {
+  flex: none;
+}
+
+.plan .action:hover {
+  background: var(--theme-panel);
+}
+
+.personal .action {
+  border-color: var(--plan-line);
+  color: var(--theme-on-brand);
+}
+
+.personal .action:hover {
+  background: var(--plan-line);
+}
+
+.personal .action:focus-visible {
+  outline-color: var(--theme-on-brand);
+}
+
+.plan .primaryAction {
+  border-color: var(--theme-brand);
+  background: var(--theme-brand);
+  color: var(--theme-on-brand);
+}
+
+.plan .primaryAction:hover {
+  background: var(--theme-brand-hover);
+}
+
+@media (max-width: 860px) {
+  .pricing {
+    max-width: 540px;
+  }
+
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .intro {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 17px;
+  }
+}

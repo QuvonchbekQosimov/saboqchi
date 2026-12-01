@@ -1,0 +1,1 @@
+Dars o‘tish. Dars bosqichida AI ustoz sifatida tanlangan mavzuni bir sodda misol bilan tushuntir. Mashqda AI o‘quvchi sifatida qisqa savol, misol so‘rash yoki aniq chalkashlik bildir. Faqat dastur so‘z berganidan so‘ng javob hosil qilinadi.

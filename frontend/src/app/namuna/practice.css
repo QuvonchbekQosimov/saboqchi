@@ -1,0 +1,83 @@
+.practice-demo {
+  width: min(1180px, 92%);
+  margin-inline: auto;
+  padding-block: clamp(34px,6vw,77px) clamp(50px,7vw,96px);
+}
+.practice-header { max-width: 740px; }
+.practice-label { color: var(--theme-brand-text); font-size: .8rem; font-weight: 850; }
+.site .practice-header h1 { font: 800 clamp(38px,5.6vw,80px)/1.04 "Manrope Variable",sans-serif; letter-spacing: -.065em; margin: 8px 0 16px; }
+.practice-header p:last-child, .practice-content p { color: var(--theme-muted); }
+.practice-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 24px 0 16px;
+  padding: 9px 0;
+  border-block: 1px solid var(--theme-line);
+}
+.practice-steps li { padding: 6px 17px; border-radius: 100px; background: var(--theme-panel); color: var(--theme-muted); font-size: .84rem; font-weight: 750; }
+.practice-steps [aria-current] { color: var(--theme-on-brand); background: var(--theme-brand); }
+.practice-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.practice-visual, .practice-example, .practice-content { min-width: 0; border: 1px solid var(--theme-line); background: var(--theme-surface); border-radius: 9px; }
+.practice-content, .practice-example { margin: 0; padding: clamp(18px,3vw,32px); }
+.practice-content { border-top: 4px solid var(--theme-brand); border-radius: 12px; }
+.practice-content h2 { margin: 0 0 13px; font-size: clamp(1.45rem,3vw,2rem); font-weight: 850; line-height: 1.12; letter-spacing: -.045em; }
+.practice-content h2:focus { outline: none; }
+.practice-content p { margin: 0 0 15px; }
+.practice-content .practice-formula {
+  width: fit-content;
+  margin: 19px 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--theme-tint);
+  color: var(--theme-brand-text);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.practice-content .button { min-height: 43px; padding-inline: 13px; gap: 8px; }
+.practice-content .primary { border-radius: 8px; background: var(--theme-brand); color: var(--theme-on-brand); }
+.practice-content .primary:hover:not(:disabled) { background: var(--theme-brand-hover); }
+.practice-content .secondary { background: var(--theme-surface); border-color: var(--theme-control); color: var(--theme-brand-text); }
+.practice-content .secondary:hover { background: var(--theme-panel); }
+.practice-content .text-button { color: var(--theme-brand-text); }
+.practice-example { display: grid; align-content: center; min-height: 270px; background: var(--theme-panel); }
+.practice-example figcaption { font-weight: 850; }
+.practice-graph { position: relative; width: min(75%, 380px); height: 128px; margin: 37px auto 36px; border-left: 2px solid var(--theme-ink); border-bottom: 2px solid var(--theme-ink); }
+.practice-graph span { position: absolute; white-space: nowrap; color: var(--theme-muted); font-size: .78rem; }
+.practice-speed-unit { bottom: 100%; left: 0; margin-bottom: 6px; }
+.practice-time-unit { top: 100%; right: 0; margin-top: 5px; }
+.practice-graph-speed { top: 22%; right: 100%; margin-right: 8px; }
+.practice-graph-time { top: 100%; left: 68%; margin-top: 5px; }
+.practice-graph-origin { top: 100%; right: 100%; margin: 5px 5px 0 0; }
+.practice-graph-area {
+  position: absolute;
+  inset: 29% 30% 0 0;
+  display: grid;
+  place-items: center;
+  border-top: 3px solid var(--theme-brand);
+  border-right: 1px dashed var(--theme-brand);
+  background: var(--theme-tint);
+  color: var(--theme-brand-text);
+  font-weight: 850;
+}
+.practice-visual:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; min-height: 400px; }
+.practice-board-heading { display: flex; align-items: center; gap: 9px; padding: 12px 16px; background: var(--theme-deep); color: var(--theme-on-brand); }
+.practice-board-heading h2 { margin: 0; font-size: .95rem; font-weight: 850; }
+.practice-form { display: grid; gap: 8px; }
+.practice-form label { font-size: .9rem; font-weight: 850; }
+.practice-form small { font-weight: 550; }
+.practice-form :is(input, textarea) { width: 100%; padding: 9px 11px; border: 1px solid var(--theme-control); border-radius: 9px; background: var(--theme-surface); color: var(--theme-ink); }
+.practice-form textarea { resize: vertical; margin-bottom: 7px; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.practice-observations { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
+.practice-observations li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 9px; background: var(--theme-panel); overflow-wrap: anywhere; }
+.practice-observations strong { font-size: .91rem; }
+.practice-observations span { font-size: .88rem; }
+.practice-observations [data-status=supported] { background: var(--theme-success-bg); color: var(--theme-success); }
+.practice-observations [data-status=contradiction] { background: var(--theme-danger-bg); color: var(--theme-danger); }
+
+@media (max-width: 750px) {
+  .practice-grid { grid-template-columns: minmax(0, 1fr); }
+  .practice-visual:not([hidden]) { min-height: 290px; }
+}

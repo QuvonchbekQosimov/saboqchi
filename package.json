@@ -1,0 +1,21 @@
+{
+  "name": "saboqchi",
+  "version": "1.1.0",
+  "private": true,
+  "workspaces": ["frontend"],
+  "scripts": {
+    "dev": "npm run dev --workspace @saboqchi/frontend --",
+    "build": "npm run build --workspace @saboqchi/frontend --",
+    "start": "npm run start --workspace @saboqchi/frontend --",
+    "typecheck": "npm run typecheck --workspace @saboqchi/frontend --",
+    "test:e2e": "npm run test:e2e --workspace @saboqchi/frontend --"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "overrides": {
+    "@excalidraw/excalidraw": {
+      "@radix-ui/react-tabs": "1.1.13"
+    }
+  }
+}
