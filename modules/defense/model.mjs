@@ -367,7 +367,7 @@ export function apply(state, payload, actor, upload, now = Date.now()) {
 }
 
 export function publicState(state, viewer, inviteOrigin) {
-  const { voters, votes, members, slides, documents, judgeInvitation, judgeInvites, ...rest } = state;
+  const { voters, votes, members, slides, documents, judgeInvitation, judgeInvites, ownerId, ...rest } = state;
   const permission = rights(viewer);
   const ownVote = viewer.memberId ? votes[viewer.memberId] : undefined;
   const material = ({ assetId, ...item }) => ({
@@ -405,7 +405,8 @@ export function minutes(state) {
     title: state.title, candidate: state.candidate, institution: state.institution,
     startedAt: state.startedAt, finalizedAt: state.result.finalizedAt,
     members: state.members.map(({ name, role }) => ({ name, role })),
-    questions: state.questions.map(({ author, text, status, answer }) => ({ author, text, status, answer })),
+    questions: state.questions.filter(question => !state.aiJudges?.some(judge => judge.id === question.authorId))
+      .map(({ author, text, status, answer }) => ({ author, text, status, answer })),
     result: state.result,
   };
 }

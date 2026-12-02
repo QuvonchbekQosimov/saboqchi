@@ -183,6 +183,37 @@
   overflow-wrap: anywhere;
 }
 
+.profileDetails .emailValue {
+  overflow-wrap: normal;
+  font-size:clamp(.81rem,3.4vw,1rem);
+  line-height:1.45;
+}
+
+.recoveryBlock{display:grid;gap:10px;justify-items:start;min-width:0;margin-block:16px 22px}
+.recoveryBlock p{margin:0;color:var(--theme-muted);font-size:.88rem}
+.recoveryCode{display:block;min-width:0;width:100%;padding:10px 12px;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-tint);font:700 .92rem/1.65 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
+
+.accountSettings {
+  display:grid;
+  gap:14px;
+  padding-block:18px;
+  margin-block-end:12px;
+  border-block:1px solid var(--theme-line);
+}
+.accountSettings h2 {margin:0 0 4px;font:700 1.22rem/1.2 "Outfit Variable","Manrope Variable",sans-serif}
+.accountSettings details summary {cursor:pointer;font-weight:750}
+.accountSettings ul {list-style:disc;padding-inline-start:18px;overflow-wrap:anywhere}
+.accountSettings li a {text-decoration:underline;text-underline-offset:3px}
+.accountDeletion{border-top:1px solid var(--theme-danger-line);padding-top:12px}
+.accountDeletion summary{color:var(--theme-danger)}
+.deleteButton{width:fit-content;padding:9px 14px;border:1px solid var(--theme-danger-line);border-radius:8px;background:var(--theme-danger-bg);color:var(--theme-danger);font-weight:750}
+
+.emailValue span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .profileActions {
   display: flex;
   flex-wrap: wrap;

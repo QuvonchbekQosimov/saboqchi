@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
@@ -78,3 +79,48 @@ class AccountApiTest(unittest.TestCase):
             self.assertEqual(result.status_code, 401)
             failures.append(result.json())
         self.assertEqual(failures[0], failures[1])
+
+    def test_email_verification_and_recovery_codes_are_single_use(self):
+        mail = Mock(enabled=True)
+        settings = Settings("", "", self.database, "text", "live", "stt", "tts", "Kore")
+        with patch("backend.app.main.AccountMail", return_value=mail):
+            app = create_app(settings)
+        with TestClient(app, base_url="https://testserver") as client:
+            def call(action, data=None):
+                return client.post("/api/auth/"+action, json=data or {}, headers=WRITE_HEADERS)
+            self.assertEqual(call("register", REGISTRATION).status_code, 201)
+            self.assertEqual(call("email-verification").status_code, 200)
+            _, purpose, code = mail.send_code.call_args.args
+            self.assertEqual(purpose, "verify")
+            self.assertEqual(call("verify-email", {"code":code}).status_code, 200)
+            self.assertTrue(client.get("/api/auth/session").json()["account"]["email_verified"])
+            self.assertEqual(call("verify-email", {"code":code}).status_code, 401)
+            client.delete("/api/auth/session", headers=WRITE_HEADERS)
+            unknown = call("email-recovery", {"email":"unknown@example.com"})
+            known = call("email-recovery", {"email":REGISTRATION["email"]})
+            self.assertEqual(known.json(), unknown.json())
+            self.assertEqual(mail.send_code.call_count, 2)
+            _, purpose, code = mail.send_code.call_args.args
+            self.assertEqual(purpose, "reset")
+            reset = {"email":REGISTRATION["email"],"password":"Email recovery test passphrase","code":code}
+            self.assertEqual(call("reset-password", reset).status_code, 200)
+            self.assertEqual(call("reset-password", reset).status_code, 401)
+
+    def test_delete_requires_current_password_and_revokes_shared_content(self):
+        self.assertEqual(self.register().status_code, 201)
+        source = "Sinov darsi bo‘yicha formulalar va mashqlar."
+        share = self.client.post("/api/laboratoriya/manba", json={"source":source}).json()["id"]
+        lesson = self.client.post("/api/elonlar", json={
+            "title":"Sinov", "description":"Dars materiali", "source":source,
+            "category":"science", "level":"advanced",
+        }, headers=WRITE_HEADERS).json()["id"]
+        self.assertEqual(self.client.get("/api/elonlar?category=science&level=advanced").json()["lessons"][0]["id"], lesson)
+        token = self.client.cookies.get(ACCOUNT_COOKIE)
+        delete = "/api/auth/delete-account"
+        self.assertEqual(self.client.post(delete,json={"password":"wrong"},headers=WRITE_HEADERS).status_code,401)
+        self.assertEqual(self.client.post(delete,json={"password":REGISTRATION["password"]},headers=WRITE_HEADERS).status_code,200)
+        session = self.client.get("/api/auth/session",headers={"Cookie":f"{ACCOUNT_COOKIE}={token}"})
+        self.assertIsNone(session.json()["account"])
+        for source_id in (share, lesson):
+            self.assertEqual(self.client.get("/api/laboratoriya/manba/"+source_id).status_code,404)
+        self.assertEqual(self.client.get("/api/elonlar?category=science&level=advanced").json()["lessons"],[])

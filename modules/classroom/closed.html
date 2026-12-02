@@ -1,5 +1,5 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dars yakuni · Saboqchi</title>
-<style>
+<link rel="icon" href="/dizayn/saboqchi-logo.webp"><link rel="stylesheet" href="/dizayn/lab-theme.css"><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#272e29;font:16px/1.5 system-ui}main{max-width:740px;margin:5vh auto;padding:20px}h1{font-size:clamp(2rem,6vw,3rem);margin:0}h2{font-size:1.25rem;margin:0 0 .65rem}section,form{background:#fff;padding:clamp(18px,4vw,30px);border:1px solid #dddcd4;border-radius:16px;margin:16px 0}label{font-weight:600;display:block;margin:16px 0 6px}select,textarea,button{font:inherit;padding:10px;border-radius:8px}select,textarea{width:100%;border:1px solid #8c968d}textarea{resize:vertical}button{background:#235342;color:white;border:0;cursor:pointer;margin-top:12px}a{color:#235342}p{margin:.3rem 0 .8rem}li{margin:.35rem 0;overflow-wrap:anywhere}ul{padding-left:1.25rem}small{color:#536057}
 main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.metric{padding:16px;background:#edf3ec;border-radius:12px}.metric strong{font-size:1.65rem;display:block;color:#244936}.bar-row{margin:13px 0}.bar-row span{display:block}.bar-row progress{width:100%;height:12px;accent-color:#427961}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.report-grid section{margin:0}.report-grid ul:empty{display:none}#report p,#report span{overflow-wrap:anywhere}#report button{margin-bottom:8px}@media(max-width:650px){.report-grid{grid-template-columns:1fr}}@media print{main{margin:0;max-width:100%}button,#past,#start{display:none}section{break-inside:avoid}}
 @property --sweep {syntax:"<percentage>";inherits:false;initial-value:0%}
@@ -22,8 +22,46 @@ main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-temp
 @keyframes grow-y {from{transform:scaleY(0)}} @keyframes grow-x {from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.ring{transition:none}}
 @media print {.ring,.bar-track,.hist-track {print-color-adjust:exact}.hist-fill,.bar-fill{animation:none}}
-</style></head><body><main><h1 id="title">Dars yakunlandi</h1><p id="status" role="status"></p>
-<form id="survey" hidden><h2>Dars haqida fikringiz</h2><p>Ustoz javoblarni ismlarsiz ko‘radi.</p>
+.report-header{background:var(--theme-surface);border-bottom:1px solid var(--theme-line)}
+.report-header nav{width:min(1020px,calc(100% - 32px));min-height:72px;margin:auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:8px}
+.report-header :is(.lab-brand,.lab-back){background:transparent}
+.report-header :is(.lab-brand,.lab-back):hover{background:var(--theme-tint)}
+.report-header .lab-brand{font-size:1.22rem}
+.report-page{font:16px/1.55 "Manrope Variable",system-ui,sans-serif;background:var(--theme-canvas);color:var(--theme-ink)}
+.report-page main{margin:0 auto;padding-block:clamp(26px,5vw,54px)}
+.report-page :is(h1,h2){font-family:"Outfit Variable","Manrope Variable",sans-serif;letter-spacing:-.025em;line-height:1.1}
+.report-page h1{max-width:28ch;font-weight:700}
+.report-page :is(section,form,.history-sign-in){border:1px solid var(--theme-line);border-radius:18px;background:var(--theme-surface);box-shadow:0 7px 20px #1624370b}
+.report-page :is(button,.report-action){background:var(--theme-brand);color:var(--theme-on-brand);border-radius:9px;padding:10px 14px}
+.report-page button:hover,.report-page .report-action:hover{background:var(--theme-brand-hover)}
+.report-page :is(a,small){color:var(--theme-brand-text)}
+.report-page button:disabled{background:var(--theme-tint);color:var(--theme-muted);cursor:wait}
+.report-page a.report-action{display:inline-block;text-decoration:none;color:var(--theme-on-brand);font-weight:750}
+.report-page .metric,.report-page .hist-track,.report-page .bar-track{background:var(--theme-tint)}
+.report-page .metric strong{color:var(--theme-brand)}
+.report-page .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.report-page .metric{min-width:0}
+@media(max-width:620px){
+  .report-page .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .report-page .metric{padding:11px;font-size:.78rem}
+  .report-page .metric strong{font-size:clamp(.94rem,4.3vw,1.25rem);line-height:1.25;margin-bottom:4px}
+  .report-page .metric:last-child:nth-child(odd){grid-column:1/-1}
+}
+.report-page .ring{background:conic-gradient(var(--theme-brand) var(--sweep),var(--theme-tint) 0)}
+.report-page .hist-fill,.report-page .bar-fill{background:var(--theme-brand)}
+.report-page #question-bars .bar-row:nth-child(2) .bar-fill{background:#526982}
+.report-page #question-bars .bar-row:nth-child(3) .bar-fill,.report-page #counts .bar-fill{background:#927044}
+.report-page #history-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.report-page #history-list li{margin:0}
+.report-page #history-list a{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding:12px;border:1px solid var(--theme-line);border-radius:9px;text-decoration:none}
+.report-page #history-list a:hover{background:var(--theme-tint)}
+.report-page #history-list time{color:var(--theme-muted);font-size:.88rem}
+#history-sign-in{margin-block:18px;padding:18px}
+#status:not(:empty){margin-top:14px;color:var(--theme-muted)}
+.report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-block-start:18px}
+@media print{.report-header,.report-actions{display:none!important}}
+</style></head><body class="report-page lab-app"><header class="report-header"><nav aria-label="Saboqchi"><div class="lab-identity"><a class="lab-brand" href="/"><img src="/dizayn/saboqchi-logo.webp" width="29" height="29" alt="">Saboqchi</a><a class="lab-back" href="/#laboratoriyalar"><span aria-hidden="true">←</span> Laboratoriyalar</a></div><a class="lab-back" id="account-link" href="/hisob" hidden>Hisobim</a></nav></header><main><h1 id="title">Dars yakunlandi</h1><p id="status" role="status"></p>
+<form id="survey" hidden novalidate><h2>Dars haqida fikringiz</h2><p>Ustoz javoblarni ismlarsiz ko‘radi.</p>
 <label for="rating">Mavzuni qay darajada tushundingiz?</label><select required id="rating"><option value="">Bahoni tanlang</option><option value="1">1 — tushunmadim</option><option value="2">2 — ozgina tushundim</option><option value="3">3 — qisman tushundim</option><option value="4">4 — asosan tushundim</option><option value="5">5 — to‘liq tushundim</option></select>
 <label for="issue">Darsning qaysi jihati sizga ko‘proq qiyinchilik tug‘dirdi?</label><select required id="issue"><option value="">Javobni tanlang</option></select>
 <div id="topic-field" hidden><label for="topic">Qaysi mavzu yoki bosqichda qiynaldingiz?</label><select id="topic"><option value="">Tanlanmagan</option></select></div><label for="note">Qaysi mavzu yoki misolda qiynaldingiz? Ustoz nimani yaxshilashi mumkin?</label><textarea id="note" maxlength="600" rows="3" placeholder="Ixtiyoriy izoh"></textarea><button>Fikrni yuborish</button></form>
@@ -38,4 +76,6 @@ main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-temp
 <section><h2>Keyingi dars uchun</h2><p id="next"></p><ul id="questions"></ul></section></div>
 <section><h2>Talabalarning izohlari</h2><ul id="notes"></ul></section>
 <button type="button" onclick="window.print()">Xulosani chop etish / PDF</button></div>
-<section id="history" hidden><ul id="history-list"></ul><a href="/kirish">Hisobga kirish</a></section><a id="past" href="closed.html?history=1" hidden>O‘tgan darslar</a> <a id="start" hidden href="students.html">Yangi darsni ochish</a></main><script src="report.js"></script></body></html>
+<section id="history" aria-label="Yakunlangan darslar" hidden><ul id="history-list"></ul></section>
+<div id="history-sign-in" class="history-sign-in" hidden><p>Shaxsiy darslar tarixini ko‘rish uchun hisobingizga kiring.</p><a class="report-action" href="/kirish?keyingi=tarix">Hisobga kirish</a></div>
+<div class="report-actions"><a id="past" href="closed.html?history=1" hidden>O‘tgan darslar</a> <a class="report-action" id="start" hidden href="students.html">Yangi darsni ochish</a></div></main><script src="report.js"></script></body></html>

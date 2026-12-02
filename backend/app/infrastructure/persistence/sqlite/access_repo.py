@@ -57,7 +57,7 @@ class SqliteAccessRepository:
             with self.connect() as db, db:
                 db.execute("DELETE FROM sessions WHERE token_hash = ?", (self.digest(token),))
 
-    def retry_after(self, windows: dict[str, int]):
+    def retry_after(self, windows: dict[str, int], window_seconds: int = 60):
         with self.connect() as db, db:
             db.execute("BEGIN IMMEDIATE")
             now = int(time.time())
@@ -70,5 +70,10 @@ class SqliteAccessRepository:
                 db.execute("""
                     INSERT INTO request_windows VALUES (?, 1, ?)
                     ON CONFLICT(route) DO UPDATE SET count = count + 1
-                """, (key, now + 60))
+                """, (key, now + window_seconds))
         return None
+
+    def usage(self, key: str):
+        with self.connect() as db:
+            row = db.execute("SELECT count FROM request_windows WHERE route = ? AND expires > ?", (key, int(time.time()))).fetchone()
+            return row[0] if row else 0

@@ -17,6 +17,29 @@ let closing=false;
 let server,lanServer;
 const lanAddress=process.env.SABOQCHI_LAN_ADDRESS;
 const inviteOrigin=lanAddress?'https://'+lanAddress+':'+(port+2):'';
+const createWindows=new Map();
+const securityPolicy=[
+  "default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'",
+  "form-action 'self'", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+  "connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com",
+  "media-src 'self' blob:", "worker-src 'self' blob:", "frame-src 'self' blob:",
+].join('; ');
+
+function creationRetry(route,address) {
+  const now=Date.now();
+  for(const [key,entry] of createWindows)if(entry.until<=now)createWindows.delete(key);
+  const windows=[[route+':'+address,route==='classroom'?20:8],[route,route==='classroom'?180:70]];
+  for(const [key,max] of windows){
+    const entry=createWindows.get(key);
+    if(entry?.count>=max)return Math.ceil((entry.until-now)/1000);
+  }
+  for(const [key] of windows){
+    const entry=createWindows.get(key)||{count:0,until:now+600000};
+    entry.count++;createWindows.set(key,entry);
+  }
+  return 0;
+}
 function close(){
   if(closing)return;
   closing=true;
@@ -44,7 +67,7 @@ process.on('SIGINT',close);process.on('SIGTERM',close);
 try{
   run(python,['-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port',String(pythonPort)],process.cwd());
   run(process.execPath,['local-server.mjs'],resolve('modules/classroom'),{PORT:String(classroomPort),SABOQCHI_INTEGRATED:'1',SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,SABOQCHI_INVITE_ORIGIN:inviteOrigin,PUBLIC_ORIGIN:''});
-  run(process.execPath,['server.mjs'],resolve('modules/defense'),{DEFENSE_HOST:'127.0.0.1',DEFENSE_PORT:String(defensePort),DEFENSE_INVITE_ORIGIN:inviteOrigin,DEFENSE_TLS_PORT:'0',DEFENSE_TLS_CERT:'',DEFENSE_TLS_KEY:''});
+  run(process.execPath,['server.mjs'],resolve('modules/defense'),{DEFENSE_HOST:'127.0.0.1',DEFENSE_PORT:String(defensePort),DEFENSE_INVITE_ORIGIN:inviteOrigin,SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,DEFENSE_TLS_PORT:'0',DEFENSE_TLS_CERT:'',DEFENSE_TLS_KEY:''});
   run(process.execPath,[require.resolve('next/dist/bin/next'),'start','--hostname','127.0.0.1','--port',String(nextPort)],resolve('frontend'));
   await Promise.all([ready('/api/health',pythonPort),ready('/students.html',classroomPort),ready('/',defensePort),ready('/',nextPort)]);
   const paths=[
@@ -54,6 +77,13 @@ try{
   const allowedHosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
   function proxy(req,res){
     const lan=Boolean(req.socket.encrypted);
+    const baseline={
+      'Content-Security-Policy':securityPolicy, 'X-Frame-Options':'SAMEORIGIN',
+      'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
+      'Permissions-Policy':'camera=(self), microphone=(self), display-capture=(self)',
+    };
+    if(lan)baseline['Strict-Transport-Security']='max-age=31536000';
+    for(const [name,value] of Object.entries(baseline))res.setHeader(name,value);
     const ownOrigin=lan?inviteOrigin:'http://'+req.headers.host;
     if((lan ? req.headers.host!==new URL(inviteOrigin).host : !allowedHosts.has(req.headers.host)) || (req.headers.origin && req.headers.origin!==ownOrigin)){
       res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8'});res.end('Bu manzildan kirish mumkin emas.');return;
@@ -69,16 +99,29 @@ try{
       }
     }else if(pathname.startsWith('/board/'))target=classroomPort;
     else if(pathname.startsWith('/api/'))target=pythonPort;
+    const creation=target===classroomPort && req.method==='GET' && pathname==='/api/invite' ? 'classroom' :
+      target===defensePort && req.method==='POST' && ['/api/rooms','/api/demo'].includes(pathname) ? 'defense' : null;
+    if(creation){
+      const retry=creationRetry(creation,req.socket.remoteAddress);
+      if(retry){
+        res.writeHead(429,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Retry-After':retry});
+        res.end(JSON.stringify({error:'Xona ochish limiti to‘ldi. Birozdan keyin qayta urinib ko‘ring.'}));return;
+      }
+    }
     const headers={...req.headers};
     for(const name of ['x-forwarded-for','x-forwarded-host','x-forwarded-proto','forwarded'])delete headers[name];
     if(lan){
       headers['x-forwarded-for']=req.socket.remoteAddress;
       headers['x-forwarded-proto']='https';
-      if((target===defensePort && pathname.startsWith('/api/') && !original.searchParams.get('room') && !(pathname==='/api/rooms' && req.method==='POST'))){
+      if((target===defensePort && pathname.startsWith('/api/') && !original.searchParams.get('room') && !(pathname==='/api/rooms' && req.method==='POST') && !(pathname==='/api/history' && req.method==='GET'))){
         res.writeHead(403);res.end();return;
       }
     }
     const upstream=request({hostname:'127.0.0.1',port:target,path:pathname+original.search,headers,method:req.method},reply=>{
+      for(const name of Object.keys(baseline))delete reply.headers[name.toLowerCase()];
+      if(module || pathname.startsWith('/api/') || ['/hisob','/kirish','/royxatdan-otish','/parolni-tiklash','/ish-xonasi'].includes(pathname)){
+        res.setHeader('X-Robots-Tag','noindex, nofollow');
+      }
       res.writeHead(reply.statusCode,reply.headers);
       reply.pipe(res);
     });

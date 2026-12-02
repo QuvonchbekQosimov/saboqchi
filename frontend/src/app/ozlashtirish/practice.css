@@ -1,24 +1,51 @@
-.practice-desk { min-height:100svh; padding:20px max(5vw,calc((100% - 1200px)/2)) 48px; background:#f4f3ed; color:#20372f; font-family:system-ui,sans-serif }
+.practice-desk { min-height:100svh; padding:20px max(5vw,calc((100% - 1200px)/2)) 48px; background:var(--theme-canvas); color:var(--theme-ink); font-family:"Manrope Variable",sans-serif }
 .practice-desk nav,.practice-desk nav a,.practice-desk .lab-actions { display:flex; align-items:center; gap:10px }
-.practice-desk nav { justify-content:space-between; border-bottom:1px solid #cdd6cc; padding-bottom:14px }
-.practice-desk nav img { max-width:150px; max-height:46px }
-.practice-desk nav a {color:inherit}
+.practice-desk nav { justify-content:space-between; border-bottom:1px solid var(--theme-line); padding-bottom:14px; min-height:56px }
+.practice-desk nav img { width:30px;height:30px }
+.practice-desk nav a {color:inherit;min-height:40px;padding:4px 7px;border-radius:8px;font-weight:700;font-size:.88rem}
+.practice-desk nav a:hover {background:var(--theme-tint)}
+.practice-desk nav .practice-brand {font:750 1.2rem/1 "Outfit Variable",sans-serif}
 .practice-desk header { padding:clamp(20px,4vw,52px) 0 24px }
-.practice-desk h1 { font-size:clamp(38px,6vw,70px); letter-spacing:-.05em; line-height:1.08; margin:8px 0 }
+.practice-desk h1 { font:720 clamp(38px,6vw,70px)/1.08 "Outfit Variable","Manrope Variable",sans-serif; letter-spacing:-.03em;margin:8px 0 }
 .practice-desk header p {max-width:58ch}
 .practice-desk .lab-practice { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-items:start; gap:20px }
-.practice-desk .lab-source,.practice-desk .lab-conversation { display:grid; gap:12px; min-width:0; border:1px solid #cdd6cc; border-radius:20px; padding:clamp(18px,3vw,32px); background:white }
-.practice-desk .lab-conversation {border-top:4px solid #386753}
-.practice-desk h2 { margin:0; font-size:24px }
+.practice-desk .lab-source,.practice-desk .lab-conversation { display:grid; gap:12px; min-width:0; border:1px solid var(--theme-line); border-radius:20px; padding:clamp(18px,3vw,32px); background:white }
+.practice-desk .lab-conversation {box-shadow:0 8px 28px #1624370b}
+.practice-desk h2 { margin:0; font:700 1.5rem/1.15 "Outfit Variable","Manrope Variable",sans-serif }
 .practice-desk label {font-weight:650}.practice-desk .lab-source>label:first-child {font-size:22px}
-.practice-desk :is(input,textarea) {display:block;width:100%;min-width:0;margin:6px 0;padding:10px;border-radius:9px;background:#fafbf7;border:1px solid #a6b9ac;font:inherit;color:inherit;box-sizing:border-box}
+.practice-desk :is(input,textarea) {display:block;width:100%;min-width:0;margin:6px 0;padding:10px;border-radius:9px;background:var(--theme-canvas);border:1px solid var(--theme-control);font:inherit;color:inherit;box-sizing:border-box}
 .practice-desk textarea {resize:vertical}
-.practice-desk button {background:#254f40;color:white;padding:10px 16px;border:0;border-radius:9px;cursor:pointer;font:inherit}
-.practice-desk button:disabled {opacity:.5;cursor:default}
+.practice-desk button {background:var(--theme-brand);color:white;padding:10px 16px;border:0;border-radius:9px;cursor:pointer;font:inherit}
+.practice-desk button:disabled {background:#e8e3db;color:#596575;cursor:default}
+.practice-desk :is(a,button,textarea,input):focus-visible {outline:3px solid var(--theme-focus);outline-offset:3px}
+.practice-desk .lab-share{display:grid;gap:6px;min-width:0;padding:12px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-tint)}
+.practice-desk .lab-share>label{font-size:.89rem;line-height:1.25}
+.practice-desk .lab-share button{justify-self:start}
 .practice-desk .lab-actions {flex-wrap:wrap;margin-top:12px}
-.practice-desk .lab-messages {min-height:180px;max-height:42svh;overflow:auto;background:#f4f6f1;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+.practice-desk .lab-consent label{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.practice-desk .lab-consent input{width:18px;height:18px;accent-color:var(--theme-brand)}
+.practice-desk .lab-consent small{color:var(--theme-muted)}
+.practice-desk .lab-messages {min-height:180px;max-height:42svh;overflow:auto;background:var(--theme-panel);padding:14px;border-radius:12px;overflow-wrap:anywhere}
 .practice-desk .lab-messages article {margin:0 0 12px;padding:12px;background:white;border-radius:10px}
-.practice-desk article[data-role=user] {background:#deebe0}
-.practice-desk blockquote {margin:8px 0;padding-left:12px;border-left:3px solid #729783}
+.practice-desk article[data-role=user] {background:var(--theme-tint)}
+.practice-desk blockquote {margin:8px 0;padding-left:12px;border-left:3px solid var(--theme-brand)}
 .practice-desk .lab-error {color:#9a3023}.practice-desk p:empty{display:none}
 @media(max-width:760px){.practice-desk .lab-practice{grid-template-columns:minmax(0,1fr)}}
+
+.practice-desk .lab-upload{position:relative;align-items:center;display:flex;flex-wrap:wrap;gap:9px;border:1px dashed var(--theme-control);border-radius:9px;padding:9px 10px;cursor:pointer}
+.practice-desk .lab-upload input{position:absolute;inset:0;width:1px;height:1px;padding:0;margin:0;clip-path:inset(50%);overflow:hidden}
+.practice-desk .lab-upload:focus-within{outline:3px solid var(--theme-focus);outline-offset:2px}
+.practice-desk .lab-upload span{padding:6px 10px;border:1px solid var(--theme-line);border-radius:7px;background:var(--theme-tint);color:var(--theme-brand)}
+.practice-desk .lab-upload:hover{background:var(--theme-panel)}
+.practice-desk .lab-upload:has(:disabled){cursor:wait;opacity:.7}
+.practice-desk .lab-upload small,.practice-desk .lab-score{color:var(--theme-muted);overflow-wrap:anywhere}
+.practice-desk .lab-score,.practice-desk .lab-loading{margin:0}
+.practice-desk .lab-loading{display:flex;gap:8px;align-items:center}
+.practice-desk .lab-loading:before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--theme-line);border-top-color:var(--theme-brand);border-radius:50%;flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .practice-desk :is(button,.lab-upload){transition:background-color .18s,color .18s}
+  .lab-messages article:last-child{animation:practice-in .2s ease-out}
+  .lab-loading:before{animation:practice-spin .85s linear infinite}
+  @keyframes practice-in{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @keyframes practice-spin{to{transform:rotate(1turn)}}
+}

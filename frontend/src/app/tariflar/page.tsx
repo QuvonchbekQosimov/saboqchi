@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { PricingPlans } from "@/features/marketing/PricingPlans";
 import { Site } from "@/features/marketing/SiteChrome";
-import "@fontsource-variable/outfit";
 import "../site.css";
 import styles from "@/features/marketing/pricing.module.css";
 
 export const metadata: Metadata = {
-  title: "Tariflar • Saboqchi",
+  title: "Tariflar · Saboqchi",
+  alternates: { canonical: "/tariflar" },
   description: "Saboqchining bepul namunasi, shaxsiy obunasi va tashkilotlar uchun rejalashtirilgan tariflari.",
 };
 

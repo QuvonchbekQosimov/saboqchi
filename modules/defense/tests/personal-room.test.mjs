@@ -16,24 +16,47 @@ test('Personal defense separates the author of the answer from the judge', () =>
   assert.throws(()=>apply(state,{action:'answer',id,answer:'Soxta javob'},judge),e=>e.status===403);
   apply(state,{action:'answer',id,answer:'Himoyachi javobi'},candidate);
   assert.equal(state.questions.at(-1).answer,'Himoyachi javobi');
-  assert.equal(publicState(state,candidate,'https://localhost').judgeInviteToken,state.judgeInvitation);
-  assert.equal(publicState(state,judge,'https://localhost').judgeInviteToken,undefined);
+  assert.deepEqual(publicState(state,candidate,'https://localhost').judgeInvites,[]);
+  assert.equal(publicState(state,judge,'https://localhost').judgeInvites,undefined);
   for(const m of publicState(state,judge,'https://localhost').members)assert.equal(m.inviteToken,undefined);
 });
 
-test('Separate human judges join once per device and both AI judges remain',()=>{
+
+test('Personal role assignment survives reverse join order and supports revocation',()=>{
   const state=fresh({phase:'presentation',title:'Fotosintez'});
   preparePersonalRoom(state);
-  const key='00000000-0000-4000-8000-000000000001';
-  const chair=joinJudge(state,state.judgeInvitation,key,'Dilnoza');
+  const candidate={role:'candidate',personal:true};
+  for(const [role,label] of [['chair','Rais'],['council','A’zo'],['council','Bekor qilinadi']])
+    apply(state,{action:'judge-invite',role,label},candidate);
+  const [chairSlot,memberSlot,revoked]=state.judgeInvites;
+  const key=crypto.randomUUID();
+  const member=joinJudge(state,memberSlot.token,key,'Akmal');
+  const chair=joinJudge(state,chairSlot.token,crypto.randomUUID(),'Dilnoza');
   assert.equal(chair.role,'chair');
-  assert.equal(joinJudge(state,state.judgeInvitation,key,'Dilnoza').id,chair.id);
-  const second=joinJudge(state,state.judgeInvitation,key.replace(/1$/,'2'),'Akmal');
-  assert.equal(second.role,'council');
+  assert.equal(member.role,'council');
+  assert.equal(joinJudge(state,memberSlot.token,key,'Akmal').id,member.id);
+  assert.throws(()=>joinJudge(state,memberSlot.token,crypto.randomUUID(),'Boshqa'),e=>e.status===403);
+  apply(state,{action:'revoke-invite',token:revoked.token},candidate);
+  assert.throws(()=>joinJudge(state,revoked.token,crypto.randomUUID(),'Salim'),e=>e.status===403);
   assert.equal(state.aiJudges.length,2);
   assert.equal(state.questions.length,2);
-  apply(state,{action:'setPhase',phase:'voting'},{role:'chair',memberId:chair.id});
-  assert.deepEqual(state.voters,[chair.id,second.id]);
-  assert.throws(()=>joinJudge(state,state.judgeInvitation,key.replace(/1$/,'3'),'Salim'),e=>e.status===409);
-  assert.equal(preparePersonalRoom(state),false);
+});
+
+test('Pause preserves a ballot and quorum counts the entire roster',()=>{
+  const state=fresh({phase:'presentation',title:'Sinov'});
+  for(const [role,name] of [['chair','Rais'],['council','Birinchi'],['council','Ikkinchi']])
+    apply(state,{action:'addMember',role,name},{role:'operator'});
+  const [chair,member]=state.members.map(person=>({...person,memberId:person.id}));
+  apply(state,{action:'setPhase',phase:'voting'},chair);
+  apply(state,{action:'vote',choice:'yes'},chair);
+  apply(state,{action:'pause-vote'},chair);
+  assert.throws(()=>apply(state,{action:'vote',choice:'yes'},member),e=>e.status===409);
+  assert.equal(state.votes[chair.id].choice,'yes');
+  apply(state,{action:'resume-vote'},chair);
+  assert.throws(()=>apply(state,{action:'finalize',allowQuorum:true},chair),e=>e.status===409);
+  apply(state,{action:'vote',choice:'yes'},member);
+  assert.throws(()=>apply(state,{action:'finalize'},chair),e=>e.status===409);
+  apply(state,{action:'finalize',allowQuorum:true},chair);
+  assert.equal(state.result.passed,true);
+  assert.equal(state.result.absent,1);
 });

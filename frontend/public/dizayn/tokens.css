@@ -1,0 +1,29 @@
+:root {
+  --theme-canvas: #faf7f2;
+  --theme-surface: #fff;
+  --theme-panel: #f3ede4;
+  --theme-tint: #e8eef5;
+  --theme-ink: #162437;
+  --theme-muted: #526073;
+  --theme-line: #ded7cc;
+  --theme-control: #758193;
+  --theme-brand: #172d49;
+  --theme-brand-hover: #263f60;
+  --theme-brand-text: #203d60;
+  --theme-on-brand: #fff;
+  --theme-focus: #1459a7;
+  --theme-deep: #172d49;
+  --theme-deep-text: #e6edf6;
+  --theme-success: #166b43;
+  --theme-success-bg: #e6f7ed;
+  --theme-success-line: #52876a;
+  --theme-warning: #793b08;
+  --theme-warning-bg: #fff1df;
+  --theme-warning-line: #a76425;
+  --theme-danger: #a51e35;
+  --theme-danger-bg: #ffeff2;
+  --theme-danger-line: #b45969;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}

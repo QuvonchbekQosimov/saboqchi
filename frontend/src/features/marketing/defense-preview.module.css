@@ -5,7 +5,7 @@
   border-radius: 23px;
   background: var(--theme-surface);
   color: var(--theme-ink);
-  box-shadow: 0 20px 52px var(--theme-ink)14, 0 3px 9px var(--theme-ink)0d;
+  box-shadow: 0 20px 52px #16243714, 0 3px 9px #1624370d;
 }
 
 .defense-preview__header {

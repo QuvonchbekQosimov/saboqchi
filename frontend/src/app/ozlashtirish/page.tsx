@@ -3,7 +3,7 @@ import { BrandLink } from "@/shared/ui/BrandLink";
 import { PracticeLab } from "@/features/marketing/PracticeLab";
 import "./practice.css";
 
-export const metadata = { title: "O‘zlashtirish · Saboqchi" };
+export const metadata = { title: "O‘zlashtirish · Saboqchi", alternates: { canonical: "/ozlashtirish" } };
 
 export default function PracticePage() {
   return <main className="practice-desk">

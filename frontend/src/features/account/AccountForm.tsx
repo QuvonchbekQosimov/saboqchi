@@ -17,18 +17,29 @@ export function AccountForm({ action }: { action: AccountAction }) {
     event.preventDefault();
     if (pending) return;
     const fields = new FormData(event.currentTarget);
-    const email = String(fields.get("email") ?? "");
+    const email = String(fields.get("email") ?? "").trim();
     const password = String(fields.get("password") ?? "");
+    const name=String(fields.get("name") ?? "").trim();
+    if(registering && !name){setError("Ismingizni kiriting.");return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setError("To‘g‘ri email manzil kiriting.");return;}
+    if(!password){setError("Parolni kiriting.");return;}
+    if(registering && Array.from(password).length<15){setError("Kamida 15 ta belgi kiriting.");return;}
+    if(registering && password!==fields.get("confirmation")){setError("Ikki parol bir xil bo‘lishi kerak.");return;}
     if (Array.from(password).length > 128) {
       setError("Parol 128 belgidan oshmasligi kerak.");
       return;
     }
-    const details = registering ? { email, password, name: String(fields.get("name") ?? "") } : { email, password };
+    const details = registering ? { email, password, name } : { email, password };
     setPending(true);
     setError("");
     try {
       await authenticate(action, details);
-      router.replace("/hisob");
+      const next = new URLSearchParams(location.search).get("keyingi");
+      if (next === "tarix") {
+        location.assign("/laboratoriyalar/sinf/closed.html?history=1");
+        return;
+      }
+      router.replace(next === "/darslar" || next === "/tariflar" ? next : "/hisob");
     } catch (failure) {
       setError(accountError(failure));
       setPending(false);
@@ -36,7 +47,7 @@ export function AccountForm({ action }: { action: AccountAction }) {
   }
 
   return (
-    <form className={styles.form} method="post" onSubmit={submit} aria-busy={pending}>
+    <form className={styles.form} method="post" noValidate onSubmit={submit} aria-busy={pending}>
       {registering && (
         <label className={styles.field}>
           Ism
@@ -70,6 +81,7 @@ export function AccountForm({ action }: { action: AccountAction }) {
         </div>
         {registering && <small id="account-password-hint">Kamida 15 ta belgi kiriting.</small>}
       </div>
+      {registering && <label className={styles.field}>Parolni takrorlang<input name="confirmation" type={visiblePassword?"text":"password"} autoComplete="new-password" required /></label>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <button className={styles.primary} type="submit" disabled={pending}>
         {pending ? "Bajarilmoqda…" : registering ? "Ro‘yxatdan o‘tish" : "Kirish"}

@@ -3,22 +3,49 @@
   const params = new URLSearchParams(location.search);
   const host = params.has('host'), room = params.get('room');
   const token = sessionStorage.getItem('lesson-report:'+room+':'+(host?'teacher':'student'));
+  const dateFormat = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'numeric',year:'numeric',timeZone:'Asia/Tashkent'});
+  const months = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+  function formatHistoryDate(date){
+    const parts=Object.fromEntries(dateFormat.formatToParts(date).map(({type,value})=>[type,value]));
+    return Number(parts.day)+'-'+months[Number(parts.month)-1]+', '+parts.year+'-yil';
+  }
   el('start').hidden = !host && !params.has('history');
-  el('past').hidden = !host;
+  el('past').hidden = !host || params.has('history');
+  const session=()=>fetch('/api/auth/session',{cache:'no-store'}).then(response=>{
+    if(!response.ok)throw Error('Hisobni tekshirib bo‘lmadi.');
+    return response.json();
+  });
+  if(host && !params.has('history'))void session().then(data=>{el('account-link').hidden=!data.account;}).catch(()=>{});
   if(params.has('history')){
     el('title').textContent='O‘tgan darslar';
-    el('history').hidden=false;
-    fetch('api/history',{cache:'no-store'}).then(async response=>{
+    function signIn(){
+      el('status').textContent='';
+      el('history-sign-in').hidden=false;
+      el('account-link').hidden=true;
+      el('start').hidden=true;
+    }
+    async function loadHistory(){
+      el('status').textContent='Darslar yuklanmoqda…';
+      const {account}=await session();
+      if(!account){signIn();return;}
+      const response=await fetch('api/history',{cache:'no-store'});
+      if(response.status===401){signIn();return;}
       const data=await response.json();
       if(!response.ok)throw Error(data.error);
-      if(!data.reports.length)el('status').textContent='Hisobingizda yakunlangan darslar yo‘q.';
+      el('account-link').hidden=false;
+      el('status').textContent=data.reports.length?'':'Hisobingizda yakunlangan darslar yo‘q.';
+      el('history').hidden=!data.reports.length;
       for(const report of data.reports){
         const a=document.createElement('a'), li=document.createElement('li');
         a.href='closed.html?host=1&room='+encodeURIComponent(report.room);
-        a.textContent=(report.title || 'Jonli dars')+' · '+new Date(report.ended).toLocaleDateString('uz');
+        const title=document.createElement('strong'),time=document.createElement('time'),ended=new Date(report.ended);
+        title.textContent=report.title || 'Jonli dars';time.dateTime=ended.toISOString();
+        time.textContent=formatHistoryDate(ended);
+        a.append(title,time);
         li.append(a);el('history-list').append(li);
       }
-    }).catch(error=>el('status').textContent=error.message);
+    }
+    loadHistory().catch(error=>el('status').textContent=error.message);
     return;
   }
   if (params.get('reason')==='removed') {
@@ -33,11 +60,13 @@
   async function request(feedback) {
     const headers=token?{Authorization:'Bearer '+token}:{};
     if(feedback) headers['Content-Type']='application/json';
-    const res=await fetch('api/report?room='+encodeURIComponent(room),{headers,method:feedback?'POST':'GET',
+    const query=new URLSearchParams({room,view:host?'teacher':'student'});
+    const res=await fetch('api/report?'+query,{headers,method:feedback?'POST':'GET',
       body:feedback?JSON.stringify(feedback):undefined,cache:'no-store'});
     if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Hisobot xizmatiga ulanib bo‘lmadi.');
     const data=await res.json();
     if(!res.ok)throw Error(data.error||'So‘rov bajarilmadi.');
+    if(!feedback && data.role!==(host?'teacher':'student'))throw Error('Bu dars oynasiga mos hisobot topilmadi.');
     return data;
   }
 
@@ -95,10 +124,13 @@
     const {activity,eligible,received,average,counts,notes,topics=[]}=data;
     if(activity.title)el('title').textContent=activity.title;
     const questionTotal=activity.answered+activity.dismissed+activity.pending.length;
-    const minutes=Math.max(0,Math.round((activity.ended-activity.started)/60000));
-    const metrics=[['Dars davomiyligi',minutes===0?'1 daq.dan kam':minutes+' daq.'],
+    const seconds=Number.isFinite(activity.durationMs)?Math.floor(Math.max(0,activity.durationMs)/1000):null;
+    const duration=seconds===null?'Vaqt yozilmagan':seconds===0 && activity.durationMs>0?'1 soniyadan kam':
+      Math.floor(seconds/60)+' daq. '+seconds%60+' son.';
+    const metrics=[['Taymer bo‘yicha vaqt',duration],
       activity.participants==null?['Fikr bildira olgan talabalar',eligible]:['Qo‘shilgan talabalar',activity.participants],['Yozma savollar',questionTotal],
-      ['Tushunish bahosi',received?average.toLocaleString('uz',{maximumFractionDigits:1})+' / 5':'Hali baho yo‘q']];
+      ['Tushunish bahosi',received?average.toLocaleString('uz',{maximumFractionDigits:1})+' / 5':'Baholanmagan']];
+    if(Number.isFinite(activity.chatCount))metrics.push(['Chat xabarlari',activity.chatCount]);
     el('metrics').replaceChildren(...metrics.map(([label,value])=>{
       const card=document.createElement('div'),number=document.createElement('strong');
       card.className='metric';number.textContent=value;card.append(number,label);return card;
@@ -155,6 +187,11 @@
   }
   el('survey').onsubmit=async event=>{
     event.preventDefault();
+    if(!el('rating').value || !el('issue').value){
+      el('status').textContent='Tushunish bahosini va darsdagi qiyinchilikni tanlang.';
+      (el('rating').value?el('issue'):el('rating')).focus();
+      return;
+    }
     const button=el('survey').querySelector('button');
     button.disabled=true;
     try {

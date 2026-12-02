@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Site } from "@/features/marketing/SiteChrome";
 import "./site.css";
 
-export const metadata = { title: "Sahifa topilmadi • Saboqchi" };
+export const metadata = { title: "Sahifa topilmadi · Saboqchi" };
 
 export default function NotFound() {
   return <Site current="">

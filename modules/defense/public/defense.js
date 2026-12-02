@@ -39,7 +39,7 @@ try {
   if(hostToken)sessionStorage.setItem(storageKey+':host',hostToken);
   else if(demoId && roleMode==='ustoz')hostToken=sessionStorage.getItem(storageKey+':host');
 } catch {}
-if(fragment.has('participant') || fragment.has('host')){const clean=new URL(location.href);clean.hash='';if(participantToken)clean.searchParams.set('rol','ishtirokchi');history.replaceState(null,'',clean.pathname+clean.search);}
+if(fragment.has('participant') || fragment.has('host')){const clean=new URL(location.href);clean.hash=participantToken?'participant='+encodeURIComponent(participantToken):'';if(participantToken)clean.searchParams.set('rol','ishtirokchi');history.replaceState(null,'',clean.pathname+clean.search+clean.hash);}
 if(participantToken)headers.set('X-Defense-Participant',participantToken);
 if(hostToken)headers.set('X-Defense-Demo-Host',hostToken);
 function roomUrl(path){
@@ -56,9 +56,11 @@ function roleUrl(role,id,token,idKey){
   return url.href;
 }
 function entrance(){
+  document.body.dataset.phase='entrance';
   renderAiJudges('entrance');
   const target=$('stage');
   target.innerHTML=`<section class="glass role-entrance"><h1>Himoyani boshlash</h1>
+    <p>Metodika va natijalar bo‘yicha himoyani mashq qiling. AI tahlili mavjud bo‘lsa, hakam javobingizga mos fikr va qo‘shimcha savol beradi.</p>
     <form id="new-defense" class="form-stack">
     <label class="field">Himoyachining ismi<input name="name" required maxlength="100" autocomplete="name"></label>
     <label class="field">Himoya mavzusi<input name="title" required maxlength="250"></label>
@@ -66,6 +68,7 @@ function entrance(){
     <button class="button soft" id="launch-demo">Sinov xonasini ko‘rish</button><p role="status" id="entry-feedback"></p></section>`;
   $('new-defense').onsubmit=async e=>{
     e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;
+    $('entry-feedback').textContent='Himoya xonasi yaratilmoqda…';
     try {
       const result=await api(basePath+'/api/rooms',Object.fromEntries(new FormData(e.target)));
       const url=new URL(basePath+'/',location.origin);url.searchParams.set('room',result.id);
@@ -75,7 +78,7 @@ function entrance(){
   };
   $('launch-demo').onclick=async event=>{
     const btn=event.currentTarget;
-    btn.disabled=true;
+    btn.disabled=true;$('entry-feedback').textContent='Sinov xonasi yaratilmoqda…';
     try{
       const data=await api(basePath+'/api/demo',{});
       const host=roleUrl('ustoz',data.id,data.host,'host');
@@ -85,8 +88,8 @@ function entrance(){
   };
 }
 
-let candidateView;
-let state, signature, busy = false, selectedDocument, selectedQuestion, feedbackTimer, dialogFeedbackTimer;
+let candidateView, councilPreview;
+let state, stateETag, signature, busy = false, selectedDocument, selectedQuestion, feedbackTimer, dialogFeedbackTimer;
 let connected = false;
 let dialogContext = 'page';
 let setupDraft = null;
@@ -143,6 +146,8 @@ function setConnected(value) {
 async function api(url, data, keepalive = false) {
   if(!basePath && url.startsWith('/laboratoriyalar/himoya/'))url=url.slice('/laboratoriyalar/himoya'.length);
   const opts = {headers:new Headers(headers),cache:'no-store',keepalive,signal:AbortSignal.timeout(6000)};
+  const stateRequest = !data && url.endsWith('/api/state');
+  if (stateRequest && stateETag) opts.headers.set('If-None-Match', stateETag);
   if (data) {
     opts.method = 'POST';
     opts.headers.set('Content-Type','application/json');
@@ -154,8 +159,10 @@ async function api(url, data, keepalive = false) {
   } catch {
     throw new Error('Serverga ulanib bo‘lmadi. Ulanishni tekshiring.');
   }
+  if (stateRequest && response.status === 304) return null;
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Amal bajarilmadi.');
+  if (!response.ok) throw Object.assign(new Error(result.error || 'Amal bajarilmadi.'),{status:response.status});
+  if (stateRequest) stateETag = response.headers.get('ETag');
   return result;
 }
 async function perform(payload) {
@@ -193,14 +200,16 @@ function memberTile(person, {forcedRole, clickable=false, badge='', speaking=fal
   const isLive = liveSet.has(person.id);
   const mediaInfo = local.memberMedia?.[person.id];
   const profile=person.clip || (['opponent','secretary','council'].includes(person.role)?'female':'male');
-  const sample=person.role==='candidate' || personalId?null:window.defenseSampleClips?.[profile]?.[speaking?'speaking':'idle'];
+  const sampleClips=person.role==='candidate' || personalId ? null : window.defenseSampleClips?.[profile];
+  const sample=sampleClips?.[speaking?'speaking':'idle'] || sampleClips?.idle;
   const sampleUrl=sample?basePath+'/media/council-clips/'+encodeURIComponent(sample):'';
+  const samplePoster=sample?basePath+'/media/council-clips/'+(profile==='female'?'female':'male')+'-poster.jpg':'';
   const clickableAttrs = clickable && person.id && !['unassigned-candidate','operator'].includes(person.id)
     ? `data-action="member-view" data-id="${esc(person.id)}" tabindex="0" role="button"`
     : '';
   return `<div class="tile ${person.role === 'chair' ? 'chair' : ''} ${speaking ? 'speaking' : ''} ${clickableAttrs ? 'tile-clickable' : ''}" data-member="${esc(person.id)}" ${clickableAttrs}>
     <video class="live-feed" playsinline autoplay muted hidden></video>
-    ${sampleUrl? `<video class="sample-feed" src="${esc(sampleUrl)}" playsinline autoplay loop muted preload="metadata" aria-label="Vaqtinchalik namuna video"></video><span class="tile-sample">Namuna video</span>`:''}<div class="initial" aria-hidden="true">${esc(initials(person.name))}</div>
+    ${sampleUrl? `<video class="sample-feed" src="${esc(sampleUrl)}" data-fallback="${esc(basePath+'/media/council-clips/'+encodeURIComponent(sampleClips.idle))}" poster="${esc(samplePoster)}" playsinline autoplay loop muted preload="metadata" aria-label="Vaqtinchalik namuna video"></video><span class="tile-sample">Namuna video</span>`:''}<div class="initial" aria-hidden="true">${esc(initials(person.name))}</div>
     ${isLive ? '<span class="tile-live">LIVE</span>' : ''}
     ${badge ? `<span class="tile-qbadge">${esc(badge)}</span>` : (me ? '<span class="tile-state">Siz</span>' : '')}
     ${showIcons ? `<div class="tile-icons">${mediaInfo?.audio ? `<span>${icon('mic')}</span>` : ''}${mediaInfo?.video ? `<span>${icon('camera')}</span>` : ''}</div>` : ''}
@@ -343,10 +352,20 @@ function questionRow(q, isPinned = false) {
   const available = permissions();
   const who = byId(state.members, q.authorId)?.name || q.author || 'Kengash a’zosi';
   return `<article class="question-row ${isPinned ? 'pinned' : ''}"><div class="row-top"><small>${esc(who)}</small><span class="badge ${q.status==='pending'?'warn':'done'}">${esc(statusLabel[q.status] || q.status)}</span></div>
-    <p class="question-text">${esc(q.text)}</p>${q.answer ? `<p class="answer">${esc(q.answer)}</p>` : ''}
+    <p class="question-text">${esc(q.text)}</p>${q.answer ? `<p class="answer">${esc(q.answer)}</p>` : ''}${judgeReview(q.aiReview)}
     <div class="split-actions">${button('Ko‘rish','question-focus',{id:q.id})}
       ${available.answer && q.status!=='resolved' ? button(q.answer?'Javobni tahrirlash':'Javob yozish','question-answer',{id:q.id}) : ''}
       ${available.moderate && q.status!=='resolved' ? button('Yopish','question-resolve',{id:q.id,symbol:'check'}) : ''}</div></article>`;
+}
+function judgeReview(review) {
+  if (!review) return '';
+  const labels = {
+    pending:'AI hakam javobingizni tahlil qilmoqda…',
+    unconfigured:'Bu xonada AI tahlili hali sozlanmagan.',
+    unavailable:'AI tahlili vaqtincha mavjud emas. Javobni qayta yuborib sinang.',
+  };
+  if (review.status === 'ready') return `<div class="judge-review"><strong>AI hakam fikri</strong><p>${esc(review.feedback)}</p></div>`;
+  return labels[review.status] ? `<p class="subtle" role="status">${labels[review.status]}</p>` : '';
 }
 function downloadAsset(item) {
   const file = safeAsset(item.assetUrl);
@@ -390,7 +409,7 @@ function votingView() {
   const b = state.ballot;
   const isCandidate = state.viewer?.role === 'candidate';
   if (isCandidate) {
-    return `<article class="glass vote-panel"><div class="state-icon">${icon('lock')}</div><span class="eyebrow">Yopiq muhokama</span><h1>Kutish xonasi</h1><p class="subtle">${b.paused?'Ovoz berishda tanaffus. Berilgan ovozlar saqlangan.':'Kengash a’zolari maxfiy ovoz bermoqda. Natija e’lon qilinganda shu sahifada ochiladi.'}</p></article>`;
+    return `<article class="glass vote-panel"><div class="state-icon">${icon('lock')}</div><span class="eyebrow">Yopiq muhokama</span><h1>Kutish xonasi</h1><p class="subtle">${b.paused?'Ovoz berishda tanaffus. Berilgan ovozlar saqlangan.':'Kengash a’zolari maxfiy ovoz bermoqda. Natija e’lon qilinganda shu sahifada ochiladi.'}</p>${personalId?button('Hakamga havolani qayta yuborish','judge-invite'):''}</article>`;
   }
   const votersList = state.members.filter(m => voterRoles.has(m.role));
   const votedSet = new Set(b.votedIds || []);
@@ -409,16 +428,18 @@ function votingView() {
       <article class="glass vote-panel">
         <div class="state-icon">${icon('lock')}</div><span class="eyebrow">Kengash muhokamasi</span><h1>Maxfiy ovoz berish</h1>
         ${progress}
-        <p class="subtle">Kvorum — kamida ${b.quorum} ta ovoz. ${b.paused?'Ovoz berish vaqtincha to‘xtatilgan. Berilgan ovozlar saqlangan.':''}</p>
-        ${b.myChoice ? `<p class="badge done" style="margin-top:10px">${icon('check')} Ovozingiz qabul qilindi (${esc(choices[b.myChoice] || b.myChoice)})</p>` : b.canVote ? voteForm() :
+        <p class="subtle">Kvorum — kamida ${b.quorum} ta ovoz. ${!b.paused && b.total && b.submitted<b.quorum?'Natijani e’lon qilish uchun kvorum hali yetarli emas.':!b.paused && b.submitted>=b.quorum && b.submitted<b.total?'Kvorum yetarli. Qisman qatnashuv bilan e’lon qilishni tasdiqlaysiz.':''} ${b.paused?'Ovoz berish vaqtincha to‘xtatilgan. Berilgan ovozlar saqlangan.':''}</p>
+        ${b.demoChairVoted ? `<p class="badge done">${icon('check')} Rais ovozi qabul qilindi</p>` :
+          b.myChoice ? `<p class="badge done" style="margin-top:10px">${icon('check')} Ovozingiz qabul qilindi (${esc(choices[b.myChoice] || b.myChoice)})</p>` :
+          b.demoChairCanVote ? `<h2>Sinov raisi sifatida ovoz berish</h2>${voteForm(true)}` : b.canVote ? voteForm() :
           `<p class="subtle">${permissions().moderate ? 'Kengash a’zolari o‘z shaxsiy taklif havolalari orqali maxfiy ovoz beradi.' : 'Natija barcha kengash a’zolari ovoz bergach e’lon qilinadi.'}</p>`}
-        ${permissions().moderate ? `<div class="vote-actions">${button('Natijani e’lon qilish','finalize',{kind:'primary',symbol:'check',disabled:b.paused || !b.total || b.submitted!==b.total})}${button(b.paused?'Ovoz berishni davom ettirish':'Tanaffus qilish',b.paused?'resume-vote':'pause-vote')}${!b.paused && b.submitted>=b.quorum && b.submitted<b.total?button('Kvorum bilan yakunlash','finalize-quorum'):''}${!b.submitted ? button('Taqdimotga qaytish','phase',{id:'presentation',symbol:'arrow-left'}) : ''}</div>` : ''}
+        ${permissions().moderate ? `<div class="vote-actions">${button('Natijani e’lon qilish',b.submitted===b.total?'finalize':'finalize-quorum',{kind:'primary',symbol:'check',disabled:b.paused || !b.total || b.submitted<b.quorum})}${button(b.paused?'Ovoz berishni davom ettirish':'Tanaffus qilish',b.paused?'resume-vote':'pause-vote')}${!b.submitted ? button('Ovoz berishni bekor qilish','cancel-voting',{symbol:'arrow-left'}) : ''}</div>` : ''}
       </article>
     </div>
   </div>`;
 }
-function voteForm() {
-  return `<form data-form="vote" class="vote-options">
+function voteForm(demoChair = false) {
+  return `<form data-form="${demoChair ? 'demo-chair-vote' : 'vote'}" class="vote-options">
     <div class="star-criteria-list">${Object.entries(criteria).map(([key, label]) => `
       <div class="star-criterion" data-criterion="${key}">
         <div class="star-criterion-head"><span>${label}</span>
@@ -448,13 +469,13 @@ function resultView() {
     <p class="subtle">${esc(state.candidate)} · ${esc(state.title)}</p>
     <div class="tallies">${[['yes','Yoqlab'],['no','Qarshi'],['abstain','Betaraf'],...(r.absent?[['absent','Ovoz bermadi']]:[])].map(([key,name])=>`<div><b>${r[key]}</b><span>${name}</span></div>`).join('')}</div>
     ${r.criteria ? `<div class="criteria-summary">${Object.entries(criteria).map(([key, label]) => `<div><span>${label}</span><b>${r.criteria[key]} / 5</b></div>`).join('')}</div>` : ''}
-    <div class="vote-actions">${button('Bayonnoma va sertifikatni yuklab olish','export-certificate',{kind:'primary',symbol:'download'})}${button('JSON bayonnoma','export',{symbol:'file'})}${button('Chop etish','print',{symbol:'file'})}${permissions().manageMembers ? button('Yangi himoya','reset',{symbol:'reset'}) : ''}</div></article>`;
+    <div class="vote-actions">${button(r.passed?'Bayonnoma va sertifikatni yuklab olish':'Bayonnomani yuklab olish','export-certificate',{kind:'primary',symbol:'download'})}${button('JSON bayonnoma','export',{symbol:'file'})}${button('Chop etish','print',{symbol:'file'})}${permissions().manageMembers ? button('Yangi himoya','reset',{symbol:'reset'}) : ''}</div></article>`;
   const newRoom=personalId && state.viewer?.role==='candidate' ? '<a class="button primary" href="'+basePath+'/">Yangi himoya boshlash</a>' : '';
   if (!participants.length) return card+newRoom;
   return `<div class="result-shell">
-    <div class="result-side">${leftTiles.map(m => memberTile(m, {showIcons:true})).join('')}</div>
-    <div>${card}${newRoom}</div>
-    <div class="result-side">${rightTiles.map(m => memberTile(m, {showIcons:true})).join('')}</div>
+    <div class="result-main">${card}${newRoom}</div>
+    <div class="result-side result-left">${leftTiles.map(m => memberTile(m, {showIcons:true})).join('')}</div>
+    <div class="result-side result-right">${rightTiles.map(m => memberTile(m, {showIcons:true})).join('')}</div>
   </div>`;
 }
 function waitingView() {
@@ -462,8 +483,13 @@ function waitingView() {
 }
 function renderAiJudges(phase){
   const judges=$('ai-judges');
+  const practice = personalId && state?.viewer?.role === 'candidate' && phase === 'questions';
+  judges.hidden = phase !== 'entrance' && !practice;
+  if (judges.hidden) {
+    judges.replaceChildren();
+    return;
+  }
   {
-    judges.hidden=false;
     const current=phase==='questions' && state?activeQuestion():null;
     for(const person of state?.aiJudges || [{id:'ai-method',name:'AI hakam · Metodika',clip:'male'},{id:'ai-evidence',name:'AI hakam · Natijalar',clip:'female'}]){
       let tile=judges.querySelector('[data-ai="'+person.id+'"]');
@@ -473,6 +499,18 @@ function renderAiJudges(phase){
         tile.querySelector('figcaption').textContent=person.name;
         judges.append(tile);
       }
+      const question = practice && (state.questions.find(q=>q.authorId===person.id && q.status==='pending') ||
+        state.questions.find(q=>q.authorId===person.id));
+      let control = tile.querySelector('button');
+      if (question && !control) {
+        control = document.createElement('button');
+        control.type = 'button';
+        control.textContent = 'Savolni ochish';
+        control.setAttribute('aria-label',person.name + ' savolini ochish');
+        control.dataset.action = 'ai-question';
+        tile.append(control);
+      }
+      if (question && control) control.dataset.id = question.id;
       const video=tile.querySelector('video');
       const speaking=current?.status==='pending' && current.authorId===person.id;
       const clip=window.defenseSampleClips[person.clip][speaking?'speaking':'idle'];
@@ -490,57 +528,46 @@ function render() {
   $('viewer-label').hidden=false;
   $('viewer-label').textContent=(viewing?'Himoyachi':role==='operator'?'Ustoz / tashkilotchi':roles[role])+(demoId?' · Sinov':'');
   const locked=['setup','voting','result'].includes(state.phase);
-  const phase = viewing && !locked && candidateView ? candidateView : (state.phase || 'setup');
+  if(state.phase!=='voting')councilPreview=null;
+  const phase = viewing && !locked && candidateView ? candidateView : councilPreview && allow.moderate ? councilPreview : (state.phase || 'setup');
+  const displayKey=phase+(phase==='presentation'?':'+state.slideIndex:'');
+  const animate=$('stage').dataset.displayKey!==displayKey;
+  $('stage').dataset.displayKey=displayKey;
   $('phase-nav').hidden = phase === 'setup';
   const hasVoters = state.members.some(member => voterRoles.has(member.role));
-  const options = phase === 'result' ? ['result'] : phase === 'voting' ? ['voting'] : ['presentation','council','questions','documents',...(viewing?[]:['voting'])];
+  const options = phase === 'result' ? ['result'] : state.phase === 'voting' && viewing ? ['voting'] : ['presentation','council','questions','documents',...(viewing?[]:['voting'])];
   $('phase-nav').innerHTML = options.map(value => `<button type="button" data-action="phase" data-id="${value}" class="${value==='voting'?'vote-link':''}" ${phase===value ? 'aria-current="page"' : ''} ${(!allow.moderate && (!viewing || locked || value==='voting')) || (value==='voting' && !hasVoters && value!==phase) ? 'disabled' : ''}>${icon(phases[value][0])}${phases[value][1]}</button>`).join('');
   const views = {setup:allow.moderate?setupView:waitingView,presentation:presentationView,council:councilView,questions:questionView,documents:documentsView,voting:votingView,result:resultView};
-  $('stage').innerHTML = (views[phase] || waitingView)();
+  $('stage').innerHTML = (councilPreview && allow.moderate?'<div class="vote-preview-note" role="status">Ovoz berish davom etmoqda. Kengash materiali ko‘rib chiqilmoqda.</div>':'')+(views[phase] || waitingView)();
+  if(animate && matchMedia('(prefers-reduced-motion: no-preference)').matches)$('stage').animate([{opacity:.72,transform:'translateY(4px)'},{opacity:1,transform:'none'}],200);
   renderAiJudges(phase);
   document.body.dataset.phase = phase;
   renderDock(phase);
   window.defenseMedia?.paint();
 }
-function dockButton(symbol, label, action, {selected=false, klass=''}={}) {
-  return `<button type="button" title="${label}" aria-label="${label}" data-action="${action}" class="${klass}" ${['camera','microphone','record','pointer'].includes(action)?`aria-pressed="${selected}"`:''}>${icon(symbol)}${['camera','microphone','record'].includes(action)?'':`<span>${label}</span>`}</button>`;
+function dockButton(symbol, label, action, {selected=false, klass='', caption=label}={}) {
+  return `<button type="button" title="${esc(label)}" aria-label="${esc(label)}" data-action="${action}" class="${klass}" ${['camera','microphone','record','pointer'].includes(action)?`aria-pressed="${selected}"`:''}>${icon(symbol)}<span>${esc(caption)}</span></button>`;
 }
 function renderDock(phase = document.body.dataset.phase || state.phase) {
   const blocked = phase === 'voting' && state.viewer?.role === 'candidate';
   const hidden = ['setup','result'].includes(phase) || blocked;
   $('dock').hidden = hidden;
   if (hidden) return;
-  const pendingCount = (state.questions || []).filter(q => q.status === 'pending').length;
-  const qLabel = pendingCount ? `Savollar (${pendingCount})` : 'Savollar';
   const mod = permissions().moderate;
   const buttons = [];
-  if(personalId && state.viewer?.role==='candidate')buttons.push(dockButton('link','Ustoz-hakamni taklif qilish','judge-invite'));
-  if(phase!=='voting')buttons.push(dockButton('message','Chat','room-chat'));
-  if ((mod || state.viewer?.role==='candidate') && phase === 'presentation' && state.phase === 'presentation' && state.slides.length > 1) {
-    buttons.push(dockButton('arrow-left','Oldingi slayd','slide-prev'));
-    buttons.push(dockButton('arrow-right','Keyingi slayd','slide-next'));
-  }
-  if (mod && phase === 'presentation') {
-    buttons.push(dockButton('file','Hujjatlar','phase-documents'));
-    buttons.push(dockButton('edit','Ko‘rsatkich','pointer',{selected:pointerOn}));
-  }
+  if(personalId && state.viewer?.role==='candidate')buttons.push(dockButton('link','Ustoz-hakamni taklif qilish','judge-invite',{caption:'Taklif'}));
+  if(state.phase!=='voting')buttons.push(dockButton('message','Chat','room-chat'));
+  buttons.push(dockButton('mic',local.microphone?'Mikrofonni o‘chirish':'Mikrofonni yoqish','microphone',{selected:local.microphone,caption:'Mikrofon'}));
+  buttons.push(dockButton('camera',local.camera?'Kamerani o‘chirish':'Kamerani yoqish','camera',{selected:local.camera,caption:'Kamera'}));
+  if (mod && phase === 'presentation') buttons.push(dockButton('edit','Ko‘rsatkich','pointer',{selected:pointerOn}));
   if (mod && phase === 'questions' && (state.questions || []).length > 1) {
     buttons.push(dockButton('arrow-right','Keyingi savol','question-next'));
-  }
-  buttons.push(dockButton('mic',local.microphone?'Mikrofonni o‘chirish':'Mikrofonni yoqish','microphone',{selected:local.microphone}));
-  buttons.push(dockButton('camera',local.camera?'Kamerani o‘chirish':'Kamerani yoqish','camera',{selected:local.camera}));
-  if (mod && phase === 'presentation') {
-    buttons.push(dockButton('people','Kengashga qarash','phase-council',{klass:'dock-main'}));
-    buttons.push(dockButton('message',qLabel,'phase-questions'));
-  } else if (mod && phase !== 'voting') {
-    buttons.push(dockButton('message',qLabel,'phase-questions'));
-    buttons.push(dockButton('screen', phase === 'questions' ? 'Slaydni ko‘rsatish' : 'Taqdimotga qaytish','return',{klass:'dock-main'}));
   }
   if (mod && phase !== 'voting') {
     buttons.push(dockButton('clock','Taymer','timer'));
   }
   if (permissions().record && navigator.mediaDevices?.getDisplayMedia && typeof MediaRecorder !== 'undefined') {
-    buttons.push(dockButton('record',local.recorder?'Yozuvni to‘xtatish':'Ekran yozuvi','record',{selected:!!local.recorder,klass:local.recorder?'on-recording':''}));
+    buttons.push(dockButton('record',local.recorder?'Yozuvni to‘xtatish':'Ekran yozuvi','record',{selected:!!local.recorder,klass:local.recorder?'on-recording':'',caption:'Yozuv'}));
   }
   $('dock').innerHTML = buttons.join('');
 }
@@ -576,7 +603,7 @@ function applyState(next) {
     signature = mark;
     render();
   }
-  if (oldPhase !== state.phase) window.defenseMedia?.setAllowed(!(state.phase === 'voting' && state.viewer?.role === 'candidate'));
+  if (oldPhase !== state.phase) window.defenseMedia?.setAllowed(state.phase!=='result' && !(state.phase === 'voting' && state.viewer?.role === 'candidate'));
   tick();
 }
 function startPolling() {
@@ -589,7 +616,8 @@ function startPolling() {
         $('error-banner').hidden = true;
       } catch (error) {
         setConnected(false);
-        if (!state) {
+        if (!state || error.status===401) {
+          if(error.status===401){window.defenseMedia?.stop();$('dock').hidden=true;$('phase-nav').hidden=true;$('settings').hidden=true;}
           $('error-banner').textContent = error.message;
           $('error-banner').hidden = false;
           $('stage').innerHTML = `<article class="glass initial-state">${empty('warning','Himoya ochilmadi','Mahalliy serverni yoki taklif havolasini tekshiring.')}</article>`;
@@ -669,7 +697,7 @@ function materialEditor(kind, id) {
     ${isSlide ? '' : `<label class="field">Turi<select name="type">${options.map(type=>`<option ${item?.type===type?'selected':''} value="${type}">${documentType(type)}</option>`).join('')}</select></label>
     <label class="field">Taqriz xulosasi (ixtiyoriy)<select name="verdict"><option value="">Ko‘rsatilmagan</option>${Object.entries(verdictLabels).map(([k,v])=>`<option value="${k}" ${item?.verdict===k?'selected':''}>${v}</option>`).join('')}</select></label>`}
     <label class="field">Matn<textarea name="body" maxlength="24000">${esc(isSlide?item?.content:item?.text)}</textarea></label>
-    <label class="field">Fayl<input type="file" name="attachment" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain"><small>PDF, rasm yoki matnli fayl · 12 MB gacha</small></label>
+    <label class="field">Fayl<span class="native-file"><input type="file" name="attachment" aria-label="Faylni tanlash" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain"><span>Faylni tanlash</span><span data-chosen-file>Fayl tanlanmagan</span></span><small>PDF, rasm yoki matnli fayl · 12 MB gacha</small></label>
     ${item?.assetUrl ? `<label class="rate-option"><input type="checkbox" name="clearFile"> ${esc(item.fileName || 'Joriy fayl')} faylini olib tashlash</label>` : ''}
     ${submit()}</form>`);
 }
@@ -677,7 +705,9 @@ function questionEditor(id) {
   if (id) {
     const q = byId(state.questions, id);
     openDialog('Savolga javob', `<p class="question-text">${esc(q.text)}</p><form class="form-stack dialog-section" data-form="answer" novalidate>
-      <input type="hidden" name="id" value="${esc(id)}"><label class="field">Javob<textarea name="answer" required maxlength="8000">${esc(q.answer || '')}</textarea></label>${submit('Javobni yuborish')}</form>`);
+      <input type="hidden" name="id" value="${esc(id)}"><label class="field">Javob<textarea name="answer" required maxlength="8000">${esc(q.answer || '')}</textarea></label>
+      ${state.judgeAnalysisEnabled && state.aiJudges?.some(judge=>judge.id===q.authorId) ? '<label class="analysis-choice"><input type="checkbox" name="analyze" checked> Javobni Gemini orqali tahlil qilish</label><small>Tahlil uchun mavzu, savol va javob Google Gemini xizmatiga yuboriladi.</small>' : ''}
+      ${submit('Javobni yuborish')}</form>`);
     return;
   }
   const me = state.viewer;
@@ -797,7 +827,7 @@ async function submitted(form, start=false) {
     case 'answer': {
       const ans = String(data.answer || '').trim();
       if (!ans || ans.length > 8000) { showFormError(form, 'Javob matnini kiriting (1–8000 belgi).'); return false; }
-      command = {action:'answer', id:data.id, answer:ans};
+      command = {action:'answer', id:data.id, answer:ans, analyze:data.analyze === 'on'};
       break;
     }
     case 'timer': {
@@ -806,6 +836,7 @@ async function submitted(form, start=false) {
       command = {action:'timer', command:'reset', seconds:sec};
       break;
     }
+    case 'demo-chair-vote':
     case 'vote': {
       if (!data.choice) { showFormError(form, 'Ovoz berish qarorini tanlang.'); return false; }
       const rating = Object.fromEntries(Object.keys(criteria).filter(k => data[k]).map(k => [k, Number(data[k])]));
@@ -813,7 +844,7 @@ async function submitted(form, start=false) {
         showFormError(form, 'Baholash mezonlarining uchalasini tanlang yoki bo‘sh qoldiring.');
         return false;
       }
-      command = {action:'vote', choice:data.choice, memberId:state.viewer.memberId, ...(Object.keys(rating).length?{ratings:rating}:{})};
+      command = {action:form.dataset.form, choice:data.choice, ...(Object.keys(rating).length?{ratings:rating}:{})};
       break;
     }
     default: return false;
@@ -833,6 +864,8 @@ async function submitted(form, start=false) {
       $('dialog').close();
     }
   }
+  if (form.dataset.form === 'material') feedback('Material saqlandi.');
+  if (form.dataset.form === 'setup') feedback('Sozlamalar saqlandi.');
   return true;
 }
 async function exportMinutes() {
@@ -840,25 +873,15 @@ async function exportMinutes() {
   saveFile(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}), 'himoya-bayonnomasi.json');
 }
 async function exportCertificate() {
-  const data = await api('/laboratoriyalar/himoya/api/export');
-  const passed = data.result?.passed;
-  const rows = (data.members || []).map(m => `<li><strong>${esc(m.name)}</strong> — ${esc(roles[m.role] || m.role)}</li>`).join('');
-  const qRows = (data.questions || []).map((q, i) => `<li><strong>${i+1}. ${esc(q.author)}:</strong> ${esc(q.text)}${q.answer ? `<br><em>Javob:</em> ${esc(q.answer)}` : ''}</li>`).join('');
-  const criteriaRows = data.result?.criteria ? Object.entries(criteria).map(([k, l]) => `<div><strong>${esc(l)}:</strong> ${data.result.criteria[k]} / 5</div>`).join('') : '';
-  const html = `<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Ilmiy kengash bayonnomasi va sertifikati</title>
-  <style>body{font-family:Georgia,serif;background:#faf5eb;color:#2c2219;margin:0;padding:36px}.sheet{max-width:780px;margin:auto;background:#fffdf8;border:6px double #b68346;padding:42px;border-radius:12px}
-  h1,h2{margin:0 0 12px;text-align:center}.eyebrow{text-align:center;text-transform:uppercase;letter-spacing:.1em;font-size:12px;color:#8b5a24;font-family:system-ui}
-  .tallies{display:flex;justify-content:center;gap:20px;margin:18px 0;font-family:system-ui}.tallies div{padding:10px 18px;border:1px solid #d5bc98;border-radius:8px;text-align:center}
-  ul{line-height:1.6} .meta{font-family:system-ui;font-size:13px;color:#625447;text-align:center;margin-bottom:20px}</style></head>
-  <body><div class="sheet"><div class="eyebrow">${esc(data.institution || 'Ixtisoslashtirilgan ilmiy kengash')}</div>
-  <h1>${passed ? 'Himoya muvaffaqiyatli o‘tdi' : 'Himoya natijasi'}</h1>
-  <h2>${esc(data.candidate)}</h2><p class="meta">Mavzu: ${esc(data.title)}<br>Tasdiqlangan sana: ${esc(new Date(data.finalizedAt).toLocaleString('uz'))}</p>
-  <div class="tallies"><div><strong>${data.result.yes}</strong><br>Yoqlab</div><div><strong>${data.result.no}</strong><br>Qarshi</div><div><strong>${data.result.abstain}</strong><br>Betaraf</div></div>
-  ${criteriaRows ? `<div class="tallies">${criteriaRows}</div>` : ''}
-  <h3>Komissiya tarkibi</h3><ul>${rows || '<li>Ma’lumot yo‘q</li>'}</ul>
-  <h3>Savol-javoblar bayonnomasi</h3><ul>${qRows || '<li>Savol berilmagan</li>'}</ul>
-  </div></body></html>`;
-  saveFile(new Blob([html], {type:'text/html; charset=utf-8'}), 'himoya-bayonnoma-sertifikat.html');
+  const response = await fetch(roomUrl(basePath + '/api/export?format=pdf'), {
+    headers:new Headers(headers), cache:'no-store', signal:AbortSignal.timeout(10000),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw Error(data.error || 'PDF yuklab bo‘lmadi.');
+  }
+  saveFile(await response.blob(), state.result?.passed ? 'himoya-bayonnoma-sertifikat.pdf' : 'himoya-bayonnomasi.pdf');
+  feedback('PDF tayyor.');
 }
 function saveFile(file, name) {
   const url = URL.createObjectURL(file);
@@ -904,12 +927,14 @@ async function route(action, id) {
         const url=new URL(basePath+'/',state.inviteOrigin);
         url.searchParams.set('room',personalId);
         url.hash='taklif='+invite.token;
-        return `<div class="field"><label>${esc(invite.label)} · ${esc(roles[invite.role])}<input readonly value="${esc(url.href)}"></label><div class="split-actions">${button('Nusxalash','copy-judge-link',{id:invite.token})}${button('Bekor qilish','revoke-judge-link',{id:invite.token})}</div></div>`;
+        return `<div class="field"><label>${esc(invite.label)} · ${esc(roles[invite.role])}<input readonly value="${esc(url.href)}"></label><div class="split-actions">${button('Nusxalash','copy-judge-link',{id:invite.token})}${state.phase==='voting'?'':button('Bekor qilish','revoke-judge-link',{id:invite.token})}</div></div>`;
       }).join('');
-      openDialog('Ustoz-hakamlar taklifi',`<form id="judge-invite-form" class="form-stack">
+      const reopenOnly=state.phase==='voting';
+      openDialog('Ustoz-hakamlar taklifi',`${reopenOnly?'<p>Hakam avval foydalangan qurilmasida shu havolani qayta ochadi.</p>':`<form id="judge-invite-form" class="form-stack">
         <label class="field">Taklif nomi<input name="label" placeholder="Masalan, fakultet raisi" required maxlength="100"></label>
         <label class="field">Vakolat<select name="role"><option value="chair">Rais</option><option value="council">Kengash a’zosi</option></select></label>
-        <button class="button primary">Shaxsiy taklif yaratish</button></form>${links}`);
+        <button class="button primary">Shaxsiy taklif yaratish</button></form>`}${links}`);
+      if(reopenOnly)return;
       $('judge-invite-form').onsubmit=async e=>{
         e.preventDefault();
         const command=Object.fromEntries(new FormData(e.currentTarget));
@@ -987,16 +1012,23 @@ async function route(action, id) {
     }
     case 'question-new': questionEditor(); return;
     case 'question-answer': questionEditor(id); return;
+    case 'ai-question':
+      if (!personalId || state.viewer?.role !== 'candidate' || ['setup','voting','result'].includes(state.phase)) return;
+      candidateView = 'questions'; selectedQuestion = id; render();
+      $('stage').scrollIntoView({block:'start'});
+      return;
     case 'question-resolve': await perform({action:'resolve', id}); return;
     case 'phase':
+      if(state.phase==='voting' && permissions().moderate){councilPreview=id==='voting'?null:id;render();return;}
       if(state.viewer?.role==='candidate'){
         if(!['setup','voting','result'].includes(state.phase) && ['presentation','council','questions','documents'].includes(id)){candidateView=id;render();}
       }else if(state.phase!==id)await perform({action:'setPhase',phase:id});
       return;
-    case 'phase-council': await perform({action:'setPhase', phase:'council'}); return;
-    case 'phase-questions': await perform({action:'setPhase', phase:'questions'}); return;
-    case 'phase-documents': await perform({action:'setPhase', phase:'documents'}); return;
-    case 'return': await perform({action:'setPhase', phase:'presentation'}); return;
+    case 'phase-council': return route('phase','council');
+    case 'cancel-voting': await perform({action:'setPhase', phase:'presentation'}); return;
+    case 'phase-questions': return route('phase','questions');
+    case 'phase-documents': return route('phase','documents');
+    case 'return': return route('phase','presentation');
     case 'timer': timerDialog(); return;
     case 'timer-start': case 'timer-pause': if (await perform({action:'timer', command:action.slice(6)})) timerDialog(); return;
     case 'finalize': confirmAction('Qarorni e’lon qilish', 'Yakuniy qaror barcha ishtirokchilarga ko‘rinadi.', 'confirm-finalize'); return;
@@ -1113,3 +1145,16 @@ function judgeEntry(invitation){
 if(personalId && fragment.get('taklif'))judgeEntry(fragment.get('taklif'));
 else if(participantToken || personalId || roleMode==='ustoz')startPolling();
 else entrance();
+
+document.addEventListener('error', event => {
+  const video=event.target;
+  if(!(video instanceof HTMLVideoElement) || !video.classList.contains('sample-feed'))return;
+  const fallback=video.dataset.fallback;
+  if(fallback && video.getAttribute('src')!==fallback)video.src=fallback;
+},true);
+
+document.addEventListener('change', event => {
+  const input = event.target.closest('.native-file input');
+  if (input) input.closest('.native-file').querySelector('[data-chosen-file]').textContent =
+    input.files[0]?.name || 'Fayl tanlanmagan';
+});

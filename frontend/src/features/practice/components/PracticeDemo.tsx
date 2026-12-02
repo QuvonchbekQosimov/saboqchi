@@ -16,6 +16,7 @@ const Board = dynamic(() => import("@/shared/board/Board"), {
 export function PracticeDemo() {
   const [step, setStep] = useState(0);
   const [visitedPractice, setVisitedPractice] = useState(false);
+  const [attempted,setAttempted]=useState(false);
   const [answer, setAnswer] = useState("");
   const [explanation, setExplanation] = useState("");
   const [observations, setObservations] = useState<Observation[]>([]);
@@ -33,7 +34,8 @@ export function PracticeDemo() {
   }
 
   function finish() {
-    if (!answer.trim() && !explanation.trim()) return;
+    setAttempted(true);
+    if (assess(answer).status==="unchecked") {document.getElementById("practice-answer")?.focus();return;}
     const result: Observation = {
       concept: "Hisoblangan masofa",
       quote: answer.trim(),
@@ -87,10 +89,11 @@ export function PracticeDemo() {
           <p>Velosipedchi {time} soniya davomida {speed} m/s tezlikda harakatlandi. U qancha masofa bosib o‘tdi?</p>
           <form className="practice-form" onSubmit={event => { event.preventDefault(); finish(); }}>
             <label htmlFor="practice-answer">Masofa (metr)</label>
-            <input id="practice-answer" type="text" inputMode="decimal" maxLength={48} value={answer} onChange={event => setAnswer(event.target.value)} />
+            <input id="practice-answer" aria-invalid={attempted && assess(answer).status==="unchecked"} aria-describedby={attempted && assess(answer).status==="unchecked"?"practice-answer-error":undefined} type="text" inputMode="decimal" maxLength={48} value={answer} onChange={event => setAnswer(event.target.value)} />
+            {attempted && assess(answer).status==="unchecked" && <p id="practice-answer-error" role="alert">Masofani son bilan kiriting. Masalan, 12.</p>}
             <label htmlFor="practice-explanation">Qanday topdingiz? <small>(ixtiyoriy)</small></label>
             <textarea id="practice-explanation" rows={3} maxLength={1500} value={explanation} onChange={event => setExplanation(event.target.value)} />
-            <button className="button primary" type="submit" disabled={!answer.trim() && !explanation.trim()}>Xulosani ko‘rish <ArrowRight size={18} aria-hidden="true" /></button>
+            <button className="button primary" type="submit">Xulosani ko‘rish <ArrowRight size={18} aria-hidden="true" /></button>
             <button className="button secondary" type="button" onClick={() => goTo(0)}>Misolga qaytish</button>
           </form>
         </>}

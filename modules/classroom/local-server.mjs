@@ -161,6 +161,7 @@ const handler=async (req,res) => {
       return owner?json(res,200,{reports:reports.history(owner)}):json(res,401,{error:'O‘tgan darslarni ko‘rish uchun hisobingizga kiring.'});
     }
     if (['/api/lesson','/api/events','/api/camera','/api/students'].includes(url.pathname)) {
+      if(!entry && url.pathname==='/api/camera' && req.method==='POST')return json(res,200,{closed:true});
       if(!entry)return json(res,410,{error:'Dars yakunlangan yoki havola eskirgan.'});
       if(url.pathname==='/api/camera')return await entry.signal(req,res,url);
       if(url.pathname==='/api/students')return await classroomMembers(req,res,url,{
@@ -210,11 +211,12 @@ const handler=async (req,res) => {
     if (url.pathname === '/favicon.ico') return res.writeHead(204).end();
     const rawPath=decodeURIComponent(url.pathname);
     const file=(rawPath==='/'||rawPath==='/index.html')?'students.html':decodeURIComponent(url.pathname.slice(1));
-    if (!['GET','HEAD'].includes(req.method) || file.includes('..') || (!/^board\/[a-zA-Z0-9_./-]+$/.test(file) && !/^(closed\.html|students\.html|classroom\.(js|css)|camera\.js|report\.js|lesson\.js|media\/(?:img\/)?[\w.-]+\.(mp4|png|jpg|svg))$/.test(file))) return res.writeHead(404).end();
+    if (!['GET','HEAD'].includes(req.method) || file.includes('..') || (!/^board\/[a-zA-Z0-9_./-]+$/.test(file) && !/^(closed\.html|students\.html|classroom\.(js|css)|classroom-ui\.css|camera\.js|report\.js|lesson\.js|media\/(?:img\/)?[\w.-]+\.(mp4|png|jpg|svg))$/.test(file))) return res.writeHead(404).end();
     const filename=path.join(root,file);
     const {size}=await stat(filename);
     let start=0,end=size-1,status=200;
-    const headers={'Content-Type':types[path.extname(file)],'Accept-Ranges':'bytes'};
+    const headers={'Content-Type':types[path.extname(file)],'Accept-Ranges':'bytes',
+      'Cache-Control':/^(students|closed)\.html$/.test(file)?'no-store':'no-cache'};
     if (req.headers.range) {
       const m=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
       start=m?Number(m[1]):size;

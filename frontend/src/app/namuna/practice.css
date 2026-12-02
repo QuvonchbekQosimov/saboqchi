@@ -5,7 +5,7 @@
 }
 .practice-header { max-width: 740px; }
 .practice-label { color: var(--theme-brand-text); font-size: .8rem; font-weight: 850; }
-.site .practice-header h1 { font: 800 clamp(38px,5.6vw,80px)/1.04 "Manrope Variable",sans-serif; letter-spacing: -.065em; margin: 8px 0 16px; }
+.site .practice-header h1 { font: 720 clamp(38px,5.6vw,80px)/1.08 "Outfit Variable","Manrope Variable",sans-serif; letter-spacing: -.03em; margin: 8px 0 16px; }
 .practice-header p:last-child, .practice-content p { color: var(--theme-muted); }
 .practice-steps {
   display: flex;
@@ -21,7 +21,7 @@
 .practice-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .practice-visual, .practice-example, .practice-content { min-width: 0; border: 1px solid var(--theme-line); background: var(--theme-surface); border-radius: 9px; }
 .practice-content, .practice-example { margin: 0; padding: clamp(18px,3vw,32px); }
-.practice-content { border-top: 4px solid var(--theme-brand); border-radius: 12px; }
+.practice-content { border-radius: 18px; box-shadow:0 8px 28px #1624370b; }
 .practice-content h2 { margin: 0 0 13px; font-size: clamp(1.45rem,3vw,2rem); font-weight: 850; line-height: 1.12; letter-spacing: -.045em; }
 .practice-content h2:focus { outline: none; }
 .practice-content p { margin: 0 0 15px; }

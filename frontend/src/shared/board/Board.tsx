@@ -1,18 +1,14 @@
 "use client";
 
+import "./asset-path";
 import { Excalidraw, CaptureUpdateAction, convertToExcalidrawElements, exportToBlob } from "@excalidraw/excalidraw";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Circle, Diamond, Eraser, Frame, Hand, ImagePlus, Minus, MousePointer2, Pencil, Pointer, Square, Type } from "lucide-react";
 import type { BinaryFiles, DataURL, ExcalidrawImperativeAPI, ToolType } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
 import "@excalidraw/excalidraw/index.css";
 import type { DrawingShape } from "./drawing";
-
-declare global {
-  interface Window { EXCALIDRAW_ASSET_PATH?: string }
-}
-
-window.EXCALIDRAW_ASSET_PATH = "/excalidraw/";
+import { localizeBoard } from "../../../../modules/classroom/board-src/uzbek.js";
 
 export type BoardApi = ExcalidrawImperativeAPI;
 export type BoardElements = readonly ExcalidrawElement[];
@@ -85,6 +81,10 @@ export default function Board({ onReady, onChange, saved }: {
 }) {
   const api = useRef<BoardApi | null>(null);
   const imageInput = useRef<HTMLInputElement | null>(null);
+  const canvasHost = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (canvasHost.current) return localizeBoard(canvasHost.current);
+  }, []);
   const [activeTool, setActiveTool] = useState<ToolType | "custom">("selection");
   const [imageError, setImageError] = useState(false);
 
@@ -143,7 +143,7 @@ export default function Board({ onReady, onChange, saved }: {
       event.currentTarget.value = "";
       if (file) void insertImage(file);
     }} />
-    <div className="drawing-canvas">
+    <div className="drawing-canvas" ref={canvasHost}>
     {imageError && <p className="drawing-image-error" role="alert">Rasmni ochib bo‘lmadi.</p>}
     <Excalidraw
       excalidrawAPI={(instance) => {

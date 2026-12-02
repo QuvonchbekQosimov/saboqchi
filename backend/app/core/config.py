@@ -19,6 +19,7 @@ class Settings:
     transcribe_model: str
     speech_model: str
     voice: str
+    practice_model: str = "gemini-3.1-flash-lite"
 
     @classmethod
     def from_environment(cls):
@@ -31,6 +32,7 @@ class Settings:
             transcribe_model=os.getenv("GEMINI_TRANSCRIBE_MODEL") or "gemini-3.5-transcribe",
             speech_model=os.getenv("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts",
             voice=os.getenv("GEMINI_VOICE") or "Kore",
+            practice_model=os.getenv("GEMINI_PRACTICE_MODEL") or "gemini-3.1-flash-lite",
         )
 
     @property

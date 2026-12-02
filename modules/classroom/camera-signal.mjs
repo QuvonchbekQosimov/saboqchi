@@ -12,7 +12,8 @@ export function cameraSignaling(room, students, json, teacher) {
   },10000);
   sweep.unref();
   const handle=async (req,res,url) => {
-    if(closed || url.searchParams.get('room')!==room)return json(res,410,{});
+    if(url.searchParams.get('room')!==room)return json(res,410,{});
+    if(closed)return json(res,200,{closed:true});
     if (req.method!=='POST' || req.headers['content-type']!=='application/json') return json(res,403,{});
     let body='';
     for await (const chunk of req) {
@@ -21,7 +22,7 @@ export function cameraSignaling(room, students, json, teacher) {
     }
     let msg;
     try { msg=JSON.parse(body); } catch { return json(res,400,{}); }
-    if(closed)return json(res,410,{});
+    if(closed)return json(res,200,{closed:true});
     if(!msg || typeof msg!=='object')return json(res,400,{});
     if (msg.action==='register') {
       const student=students.get(msg.key);

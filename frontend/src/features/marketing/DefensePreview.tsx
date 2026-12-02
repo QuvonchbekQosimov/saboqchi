@@ -27,13 +27,13 @@ export function DefensePreview({ className }: { className: string }) {
 
   return (
     <article className={styles["defense-preview"] + " " + className} aria-labelledby={`${id}-title`}>
-      <header className={styles["defense-preview__header"]}>
+      <div className={styles["defense-preview__header"]}>
         <span className={styles["defense-preview__board-icon"]} aria-hidden="true"><GraduationCap size={22} /></span>
         <div>
           <p className={styles["defense-preview__eyebrow"]}>Himoya namunasi</p>
           <h3 id={`${id}-title`}>Talabalarning mustaqil ta’lim odatlari</h3>
         </div>
-      </header>
+      </div>
 
       <div className={styles["defense-preview__body"]}>
         <p className={styles["defense-preview__student"]}>

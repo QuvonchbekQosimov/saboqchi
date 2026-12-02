@@ -5,6 +5,7 @@ const lesson=window.lesson=(()=>{
  const removing=new Set();
  let boardWrite=null;
  let selectedQuestion=null, panelSignature='', polling=false, needsRefresh=false, sceneRevision=-1;
+ let questionDraft=null, sendingQuestion=false;
  const openBoardOnLoad=new URLSearchParams(location.search).get('doska')==='1';
  const guest=!!new URLSearchParams(location.search).get('join');
  async function post(data){
@@ -80,6 +81,7 @@ const lesson=window.lesson=(()=>{
    for(const kind of ['hand','ok'])el('react-'+kind).setAttribute('aria-pressed',String(!!mine[kind]));
    el('react-hand').title=mine.hand?'Qo‘lni tushirish':'Qo‘l ko‘tarish';
    el('react-hand').setAttribute('aria-label',el('react-hand').title);
+   el('react-hand').querySelector('span').textContent=el('react-hand').title;
    for(const card of document.querySelectorAll('[data-guest]')){
      const s=state.reactions?.[card.dataset.studentId]||{};let label=card.querySelector('.actual-reaction');
      if(!s.hand&&!s.ok){label?.remove();continue;}
@@ -87,8 +89,38 @@ const lesson=window.lesson=(()=>{
      const position=queue.findIndex(q=>q.studentId===card.dataset.studentId)+1;
      label.textContent=[s.hand?'Qo‘l ko‘tardi'+(position?' · '+position:''):'',s.ok?'Tushundim':''].filter(Boolean).join(' · ');
    }
+   renderPlan();
    if(panel.open)panelContent();
  }
+ function renderPlan(){
+   const summary=el('lesson-plan');
+   const topics=state.topics||[];
+   summary.hidden=!state.title && !topics.length;
+   el('live-title').textContent=state.title || 'Dars rejasi';
+   summary.title=state.title || 'Dars rejasi';
+   el('live-topic').textContent=state.activeTopic ? (topics.indexOf(state.activeTopic)+1)+' / '+topics.length+' · '+state.activeTopic : '';
+   const panel=el('lesson-plan-dialog');
+   if(!panel.open)return;
+   el('lesson-plan-title').textContent=state.title || 'Dars rejasi';
+   const list=el('lesson-stages');
+   const signature=JSON.stringify([topics,state.activeTopic,!!token]);
+   if(list.dataset.signature===signature)return;
+   list.dataset.signature=signature;
+   list.replaceChildren(...topics.map(topic=>{
+     const item=document.createElement('li');
+     if(topic===state.activeTopic)item.setAttribute('aria-current','step');
+     if(token && topic!==state.activeTopic){
+       const button=document.createElement('button');
+       button.type='button';button.className='secondary';button.textContent=topic;
+       button.onclick=()=>act({action:'topic',topic});
+       item.append(button);
+     }else item.textContent=topic;
+     return item;
+   }));
+   el('lesson-stages-empty').hidden=topics.length>0;
+ }
+ el('lesson-plan').onclick=()=>{el('lesson-plan-dialog').showModal();renderPlan();};
+ el('close-lesson-plan').onclick=()=>el('lesson-plan-dialog').close();
  function remaining(){return Math.max(0,Math.ceil((state.end?state.end-Date.now():state.remaining||0)/1000));}
  function tick(){if(!room)return;const n=remaining();el('class-timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
  function panelContent(){
@@ -98,19 +130,63 @@ const lesson=window.lesson=(()=>{
      renderQuestions(content);
      return;
    }
+   if(type==='stats'){
+     renderStats(content);
+     return;
+   }
    content.replaceChildren();
-   if(type==='chat'){for(const m of state.messages||[]){const p=document.createElement('p');p.textContent=m.name+' · '+m.text;content.append(p);}content.scrollTop=content.scrollHeight;}
-   if(type==='stats'){for(const card of document.querySelectorAll('#participants-grid [data-student-id]')){
+   if(type==='chat'){if(!state.messages?.length)content.textContent='Hozircha xabar yo‘q.';for(const m of state.messages||[]){const p=document.createElement('p');p.textContent=m.name+' · '+m.text;content.append(p);}content.scrollTop=content.scrollHeight;}
+ }
+ function renderStats(content){
+   const stats=state.activity || {};
+   const roster=state.roster||[];
+   const sampleCards=[...document.querySelectorAll('#participants-grid [data-student-id]:not([data-guest])')];
+   const signature=JSON.stringify([stats,roster,state.reactions,sampleCards.map(card=>card.dataset.studentId)]);
+   if(panelSignature===signature)return;
+   panelSignature=signature;
+   const sampleOpen=content.querySelector('details')?.open;
+   content.replaceChildren();
+   const metrics=document.createElement('dl');metrics.className='live-metrics';
+   for(const [label,value] of [['Hozir sinfda',stats.present??0],['Yozma savollar',stats.questions??0],
+     ['Ochiq savollar',stats.openQuestions??0],['Chat xabarlari',stats.chatCount??0]]){
+     const card=document.createElement('div'),heading=document.createElement('dt'),count=document.createElement('dd');
+     heading.textContent=label;count.textContent=value;card.append(heading,count);metrics.append(card);
+   }
+   content.append(metrics);
+   if(stats.present){
+     const reactions=document.createElement('div');reactions.className='live-reactions';
+     for(const [name,count] of [['Tushundim',stats.understood],['Qo‘l ko‘tardi',stats.hands]]){
+       const ratio=Math.round(100*count/stats.present);
+       const label=document.createElement('label'),meter=document.createElement('progress');
+       meter.max=stats.present;meter.value=count;
+       label.append(name+' · '+count+' / '+stats.present+' ('+ratio+'%)',meter);reactions.append(label);
+     }
+     content.append(reactions);
+   }
+   const makeRow=(id,name,detail)=>{
      const row=document.createElement('div');row.className='stats-row';
-     const p=document.createElement('span'), reaction=card.querySelector('.reaction-chip');
-     p.textContent=card.dataset.studentName+(reaction?' · '+(reaction.textContent.trim()||reaction.querySelector('img')?.alt):'');
-     row.append(p);
+     const label=document.createElement('span'),person=document.createElement('strong');person.textContent=name;label.append(person);
+     if(detail){const note=document.createElement('small');note.textContent=detail;label.append(note);}
+     row.append(label);
      if(token){
-       const kick=document.createElement('button');kick.type='button';kick.className='stats-kick';kick.textContent='Chiqarish';
-       kick.onclick=()=>removeStudentById(card.dataset.studentId,card.dataset.studentName);
+       const kick=document.createElement('button');kick.type='button';kick.className='stats-kick secondary';kick.textContent='Darsdan chiqarish';
+       kick.onclick=()=>removeStudentById(id,name);
        row.append(kick);
      }
-     content.append(row);}}
+     return row;
+   };
+   if(!roster.length)content.append('Hozircha haqiqiy talaba qo‘shilmagan.');
+   for(const {id,name} of roster){
+     const detail=stats.byStudent?.[id];
+     content.append(makeRow(id,name,detail && (token || id===self) ? detail.chat+' ta chat · '+detail.openQuestions+' ta ochiq savol':''));
+   }
+   if(token && sampleCards.length){
+     const samples=document.createElement('details'),summary=document.createElement('summary');
+     samples.className='stats-samples';samples.open=!!sampleOpen;
+     summary.textContent='Namuna ishtirokchilari · '+sampleCards.length;
+     samples.append(summary,...sampleCards.map(card=>makeRow(card.dataset.studentId,card.dataset.studentName,'')));
+     content.append(samples);
+   }
  }
  function renderQuestions(content){
    const entries=state.questions||[];
@@ -159,6 +235,7 @@ const lesson=window.lesson=(()=>{
    }
  }
  async function sendQuestion(data,button){
+   if(button?.disabled)return false;
    if(button)button.disabled=true;el('question-notice').textContent='';
    try{const result=await post(data);if(!result?.state)await refreshState();return true;}
    catch(error){el('question-notice').textContent=error.message;return false;}
@@ -167,7 +244,14 @@ const lesson=window.lesson=(()=>{
  el('question-form').onsubmit=async e=>{
    e.preventDefault();const input=el('question-text');
    const btn=e.submitter||e.target.querySelector('button[type="submit"], button:not([type])');
-   if(input.value.trim() && await sendQuestion({action:'question',text:input.value},btn))input.value='';
+   if(sendingQuestion)return;
+   const text=input.value.trim();
+   if(!text){el('question-notice').textContent='Savolingizni yozing.';input.focus();return;}
+   if(questionDraft?.text!==text)questionDraft={text,requestId:crypto.randomUUID()};
+   sendingQuestion=true;
+   const sent=await sendQuestion({action:'question',...questionDraft},btn);
+   sendingQuestion=false;
+   if(sent){questionDraft=null;if(input.value.trim()===text)input.value='';}
  };
  el('answer-form').onsubmit=async e=>{
    e.preventDefault();const input=el('answer-text');
@@ -183,7 +267,7 @@ const lesson=window.lesson=(()=>{
    clearTimeout(scheduled);
    pending=null;
    window.stopClassroomAccess?.();
-   window.classCamera?.stop();
+   window.classCamera?.stop({notify:false});
    const params=new URLSearchParams({reason});
    if(!guest)params.set('host','1');
    if(reason==='ended' && room && (token || key)){
@@ -215,10 +299,11 @@ const lesson=window.lesson=(()=>{
      const transfer=boardWrite;
      if(transfer && !(await transfer))throw Error('Doska saqlanmadi. Qayta urinib ko‘ring.');
      if(pending && !(await flush()))throw Error('Doska saqlanmadi. Qayta urinib ko‘ring.');
+     window.classCamera?.pauseSignaling();
      await post({action:'finish'});
      exitLesson('ended');
    }
-   catch(e){showToast(e.message);}
+   catch(e){window.classCamera?.resumeSignaling();showToast(e.message);}
    finally{finishing=false;if(pending && !exiting)setTimeout(flush,350);}
  }
  el('lesson-details').onclick=()=>{
@@ -246,7 +331,7 @@ const lesson=window.lesson=(()=>{
    panel.dataset.type=type;
    el('lesson-details').hidden=!token || type!=='stats';
    el('finish-lesson').hidden=!token || type!=='stats';
-   el('panel-title').textContent={chat:'Sinf suhbati',stats:'Talabalar faolligi',timer:'Dars taymeri',questions:'Savol-javob'}[type];
+   el('panel-title').textContent={chat:'Sinf suhbati',stats:'Jonli statistika',timer:'Dars taymeri',questions:'Savol-javob'}[type];
    el('message-form').hidden=type!=='chat';el('timer-actions').hidden=type!=='timer';
    el('question-form').hidden=type!=='questions' || !guest;
    el('answer-form').hidden=true;selectedQuestion=null;panelSignature='';el('question-notice').textContent='';
@@ -258,8 +343,12 @@ const lesson=window.lesson=(()=>{
  el('message-form').onsubmit=async e=>{e.preventDefault();const t=el('lesson-message');if(t.value.trim()){try{await post({action:'chat',text:t.value});t.value='';}catch(e){showToast(e.message);}}};
  el('btn-return-board').onclick=()=>guest?display('board'):act({action:'view',view:'board'});
  el('back-gallery').onclick=()=>guest?display('gallery'):act({action:'view',view:'gallery'});
- el('save-board').onclick=()=>frame.contentWindow?.saveBoard?.();
+ el('save-board').onclick=async()=>{
+   try{await frame.contentWindow?.saveBoard?.();}
+   catch(error){showToast(error.message || 'Doskani saqlab bo‘lmadi.');}
+ };
  el('teacher-screen').onclick=()=>guest?display('teacher'):act({action:'view',view:'teacher'});
+ el('teacher-camera-shortcut')?.addEventListener('click',()=>el('camera-toggle').click());
  el('speaker-back').onclick=()=>guest?display('gallery'):act({action:'view',view:'gallery'});
  el('btn-analytics').onclick=()=>openPanel('stats');el('btn-timer-modal').onclick=()=>openPanel('timer');el('lesson-chat').onclick=()=>openPanel('chat');
  for(const b of el('timer-actions').querySelectorAll('button'))b.onclick=()=>act({action:'timer',command:b.dataset.command});

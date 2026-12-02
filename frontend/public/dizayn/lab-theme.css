@@ -1,0 +1,15 @@
+@import url("/dizayn/tokens.css");
+.lab-app [hidden]{display:none!important}
+@font-face{font-family:"Manrope Variable";src:url("/dizayn/fonts/manrope-latin-ext-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Manrope Variable";src:url("/dizayn/fonts/manrope-latin-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Outfit Variable";src:url("/dizayn/fonts/outfit-latin-ext-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Outfit Variable";src:url("/dizayn/fonts/outfit-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+.lab-identity,.lab-brand,.lab-back{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.lab-identity{flex-wrap:wrap;row-gap:3px}
+.lab-brand,.lab-back{min-height:42px;border-radius:9px;color:var(--theme-ink,#162437);background:var(--theme-canvas,#faf7f2);padding:5px 10px;text-decoration:none;white-space:nowrap}
+.lab-brand{font:750 1.15rem/1 "Outfit Variable",sans-serif;letter-spacing:-.025em}
+.lab-brand img{width:29px;height:29px;object-fit:contain}
+.lab-back{font:700 .8rem/1.2 "Manrope Variable",system-ui,sans-serif;min-height:42px}
+.lab-back:hover,.lab-brand:hover{background:var(--theme-tint,#e8eef5)}
+:where(.lab-app,.practice-desk) :is(button,summary,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--theme-focus,#1459a7);outline-offset:3px}
+@media(max-width:430px){.lab-identity{gap:5px}.lab-brand,.lab-back{padding-inline:7px}.lab-brand img{width:25px;height:25px}}

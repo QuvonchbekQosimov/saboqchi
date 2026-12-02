@@ -3,7 +3,14 @@ window.classCamera = (() => {
   const removedStudents=new Set();
   const streams = new Map(), outgoing = new Map(), incoming = new Map();
   const toggle = document.getElementById('camera-toggle'), note = document.getElementById('camera-note');
-  let teacherCredential, credentials, endpoint, identity, studentId, local, mic, timer, active=false;
+  function mediaMessage(error,device){
+    if(!navigator.mediaDevices?.getUserMedia)return device+' uchun localhost yoki HTTPS manzilidan foydalaning.';
+    return ({NotAllowedError:device+' uchun brauzer ruxsatini bering.',
+      NotFoundError:device+' qurilmasi topilmadi.',NotReadableError:device+' boshqa dasturda band.',
+      OverconstrainedError:device+' tanlangan sozlamani qo‘llamaydi.'})[error?.name] || device+'ni yoqib bo‘lmadi.';
+  }
+  let teacherCredential, credentials, endpoint, identity, studentId, local, mic, timer, active=false, signalingPaused=false, lifecycle=new AbortController();
+  let cameraRetry, cameraRetried=false;
 
   function fitVideo(video) {
     if (video instanceof HTMLVideoElement && video.videoHeight) {
@@ -23,8 +30,8 @@ window.classCamera = (() => {
       let layer=target.querySelector('.camera-feed.live');
       const stream=streams.get(id);
       const avatar=card.querySelector('.avatar-glass-circle');
-      if (avatar) avatar.hidden=Boolean(stream);
       if (!stream) {
+        if (avatar) avatar.hidden=false;
         if (layer && card.matches('dialog')) {
           const initial=document.createElement('span');
           initial.className='focus-initial';
@@ -38,23 +45,32 @@ window.classCamera = (() => {
         layer.className='camera-feed live';
         const video=document.createElement('video');
         video.autoplay=true; video.muted=true; video.playsInline=true;
+        video.addEventListener('loadeddata',paint);
         layer.append(video);
         if (card.matches('dialog')) target.replaceChildren(layer); else target.prepend(layer);
       }
       const video=layer.querySelector('video');
       if (video.srcObject!==stream) {video.srcObject=stream;video.play().catch(()=>{});}
+      if (avatar) avatar.hidden=Boolean(video.videoWidth);
     }
   }
 
   async function signal(action, data={}) {
+    if(!active || signalingPaused)throw Error('Kamera aloqasi to‘xtatilgan.');
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...credentials,action,...data}),cache:'no-store',signal:AbortSignal.timeout(8500)});
+      body:JSON.stringify({...credentials,action,...data}),cache:'no-store',signal:AbortSignal.any([lifecycle.signal,AbortSignal.timeout(8500)])});
     if (!res.ok) {
       if(res.status===401) credentials=null;
       if(res.status===403 || res.status===410)window.checkClassroomAccess?.();
       throw new Error('Kamera ulanishi uzildi.');
     }
-    return res.json();
+    const result=await res.json();
+    if(result.closed){
+      stop({notify:false});
+      window.checkClassroomAccess?.();
+      throw Error('Dars yakunlangan.');
+    }
+    return result;
   }
   function drop(map,id) {
     const item=map.get(id);
@@ -66,7 +82,7 @@ window.classCamera = (() => {
   }
   function connection(map,id,student) {
     drop(map,id);
-    const pc=new RTCPeerConnection({iceServers:iceConfig});
+    const pc=new RTCPeerConnection({iceServers:iceConfig,bundlePolicy:'max-bundle'});
     const item={pc,student};
     map.set(id,item);
     pc.onconnectionstatechange=()=>{
@@ -96,8 +112,9 @@ window.classCamera = (() => {
     try {
       item.senders={};
       for(const kind of ['audio','video']){
-        const track=(kind==='audio'?mic:local)?.getTracks()[0];
-        const transceiver=pc.addTransceiver(track||kind,{direction:'sendonly'});
+        const capture=kind==='audio'?mic:local;
+        const track=capture?.getTracks()[0];
+        const transceiver=pc.addTransceiver(track||kind,{direction:'sendonly',streams:capture?[capture]:[]});
         item.senders[kind]=transceiver.sender;
       }
       item.channel=pc.createDataChannel('media-state');
@@ -146,7 +163,7 @@ window.classCamera = (() => {
   async function poll() {
     try {
       if(Date.now()>iceUntil){
-        const cfg=await fetch(endpoint.replace('/camera?','/ice?'),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+        const cfg=await fetch(endpoint.replace('/camera?','/ice?'),{cache:'no-store',signal:AbortSignal.any([lifecycle.signal,AbortSignal.timeout(5000)])});
         if(cfg.ok)iceConfig=(await cfg.json()).iceServers;
         iceUntil=Date.now()+1800000;
       }
@@ -160,14 +177,17 @@ window.classCamera = (() => {
       for(const msg of messages) if(others.includes(msg.from)) await handle(msg).catch(()=>{});
       if(active && (local || mic)) for(const id of others) if(!outgoing.has(id)) void offer(id);
     } catch { /* The next poll reconnects after a temporary network interruption. */ }
-    if(active) timer=setTimeout(poll,local || mic || incoming.size || outgoing.size ? 650 : 1500);
+    if(active && !signalingPaused) timer=setTimeout(poll,local || mic || incoming.size || outgoing.size ? 650 : 1500);
   }
 
   async function updateTracks(id,item){
     if(!item.senders || item.channel?.readyState!=='open')return;
     try{
-      await Promise.all([item.senders.audio.replaceTrack(mic?.getAudioTracks()[0]||null),
-        item.senders.video.replaceTrack(local?.getVideoTracks()[0]||null)]);
+      const tracks={audio:mic?.getAudioTracks()[0]||null,video:local?.getVideoTracks()[0]||null};
+      await Promise.all(Object.entries(tracks).map(([kind,track])=>{
+        const sender=item.senders[kind];
+        return sender.track===track?undefined:sender.replaceTrack(track);
+      }));
       if(item.channel.readyState==='open')item.channel.send(JSON.stringify({video:!!local,audio:!!mic}));
     }catch{if(outgoing.get(id)===item)drop(outgoing,id);}
   }
@@ -175,6 +195,7 @@ window.classCamera = (() => {
     for(const [id,item] of outgoing)void updateTracks(id,item);
   }
   function off() {
+    clearTimeout(cameraRetry);
     local?.getTracks().forEach(t=>t.stop());
     local=null;streams.delete(studentId);paint();
     refreshOutgoing();
@@ -189,12 +210,22 @@ window.classCamera = (() => {
       const capture=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',frameRate:{ideal:30,max:30},width:{ideal:960},height:{ideal:720}}});
       if(!active){capture.getTracks().forEach(t=>t.stop());return;}
       local=capture;
-      local.getVideoTracks()[0].onended=off;
+      capture.getVideoTracks()[0].onended=()=>{
+        if(!active || local!==capture)return;
+        off();
+        note.textContent='Kamera aloqasi uzildi.';
+        if(!cameraRetried){
+          cameraRetried=true;
+          note.textContent='Kamera qayta ulanmoqda…';
+          cameraRetry=setTimeout(()=>void on(),600);
+        }
+      };
       streams.set(studentId,local);paint();refreshOutgoing();
       toggle.textContent='Kamerani o‘chirish';toggle.setAttribute('aria-pressed','true');
       note.textContent='';
     } catch(e) {
-      note.textContent=({NotAllowedError:'Kamera uchun brauzer ruxsatini bering.',NotFoundError:'Kamera topilmadi.',NotReadableError:'Kamera boshqa dasturda band.'})[e.name] || e.message;
+      note.textContent=mediaMessage(e,'Kamera');
+      showToast(note.textContent);
     } finally {toggle.disabled=false;}
   }
   const micButton=document.getElementById('mic-toggle-btn');
@@ -202,6 +233,7 @@ window.classCamera = (() => {
     if(!active)return;
     micButton.disabled=true;
     try{
+      note.textContent='';
       if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}
       else {
         const capture=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
@@ -212,20 +244,24 @@ window.classCamera = (() => {
       document.getElementById('mic-icon-muted').classList.toggle('hidden',!!mic);
       document.getElementById('mic-icon-active').classList.toggle('hidden',!mic);
       micButton.setAttribute('aria-pressed',String(!!mic));
-    }catch{showToast('Mikrofonga ruxsat va qurilma ulanishini tekshiring.');}
+    }catch(error){note.textContent=mediaMessage(error,'Mikrofon');showToast(note.textContent);}
     finally{micButton.disabled=false;}
   };
-  toggle.onclick=()=>local?off():on();
+  toggle.onclick=()=>{
+    clearTimeout(cameraRetry);
+    cameraRetried=false;
+    return local?off():on();
+  };
   addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-  function stop(){
+  function stop({notify=true}={}){
     if(!active)return;
     active=false;
-    clearTimeout(timer);
+    lifecycle.abort();clearTimeout(timer);clearTimeout(cameraRetry);
     for(const capture of [local,mic])capture?.getTracks().forEach(track=>track.stop());
     local=null;mic=null;
     for(const map of [incoming,outgoing])for(const id of map.keys())drop(map,id);
     streams.clear();
-    if(credentials)navigator.sendBeacon(endpoint,new Blob([JSON.stringify({...credentials,action:'leave'})],{type:'application/json'}));
+    if(credentials && notify)navigator.sendBeacon(endpoint,new Blob([JSON.stringify({...credentials,action:'leave'})],{type:'application/json'}));
     credentials=null;
   }
   function dropStudent(student){
@@ -233,10 +269,18 @@ window.classCamera = (() => {
     for(const [id,connection] of incoming)if(connection.student===student)drop(incoming,id);
   }
   addEventListener('pagehide',stop);
-  return {paint,stop,dropStudent,restoreStudent:id=>removedStudents.delete(id),start(room,key,id,wantsCamera,teacher) {
+  function pauseSignaling(){
+    if(!active || signalingPaused)return;
+    signalingPaused=true;lifecycle.abort();clearTimeout(timer);
+  }
+  function resumeSignaling(){
+    if(!active || !signalingPaused)return;
+    signalingPaused=false;lifecycle=new AbortController();void poll();
+  }
+  return {paint,stop,pauseSignaling,resumeSignaling,dropStudent,restoreStudent:id=>removedStudents.delete(id),start(room,key,id,wantsCamera,teacher) {
     if(active)return;
     endpoint='/laboratoriyalar/sinf/api/camera?room='+encodeURIComponent(room);
-    teacherCredential=teacher;identity=key;studentId=id||'teacher';active=true;
+    lifecycle=new AbortController();signalingPaused=false;teacherCredential=teacher;identity=key;studentId=id||'teacher';active=true;
     document.getElementById('camera-tools').hidden=false;if(wantsCamera)void on();
     void poll();
   }};

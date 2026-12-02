@@ -3,9 +3,9 @@
 <html class="h-full w-full overflow-hidden select-none" lang="uz"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Sinf Xonasi - O'quvchilar Ko'rinishi</title>
+<title>Jonli sinf · Saboqchi</title>
 <link rel="stylesheet" href="classroom.css">
-<link rel="icon" href="media/img/sardor-logo.png">
+<link rel="icon" href="/dizayn/saboqchi-logo.webp"><link rel="stylesheet" href="/dizayn/lab-theme.css">
 <!-- BEGIN: Custom Global Styles -->
 <style data-purpose="global-layout">
     /* Ensure true viewport height including mobile safe areas */
@@ -112,11 +112,10 @@ body[data-lesson-view=board] [data-purpose=floating-dock],body[data-lesson-view=
 #board-teacher{position:absolute;right:1%;top:-7%;z-index:2;pointer-events:none}#board-teacher #teacher-feed{width:clamp(70px,10vw,150px);height:auto;margin:0;border:2px solid #eee8dc;border-radius:12px}#board-teacher #teacher-feed>span{font-size:11px;bottom:2px;left:2px;padding:1px 4px}
 #focus-rail button[hidden]{display:none!important}.is-teacher #camera-tools{margin-right:6px}.is-teacher #invite-button{margin-right:auto}
 </style><style>
-body[data-lesson-view=board] [data-purpose=scene-background]{background:url(media/teacher-board.jpg) center / 100% 100% no-repeat}
+body[data-lesson-view=board] [data-purpose=scene-background]{background:linear-gradient(135deg,#e3d8c8,#f4ede1)}
 body[data-lesson-view=board] [data-purpose=scene-background]>img{visibility:hidden}
 @media(min-width:980px) and (min-height:600px){#board-view{inset:12.3% 10.8% 32% 11.4%}#board-view iframe{border-radius:3px;border-width:2px}.view-actions{margin-top:12px}}
 </style><style>
-body.is-student[data-lesson-view=board] [data-purpose=scene-background]{background-image:url(media/student-board.jpg)}
 body[data-lesson-view=teacher] [data-purpose=scene-background]{background:url(media/teacher-stage.jpg) center/cover}
 body:has(#join-dialog[open]) [data-purpose=scene-background]{background:url(media/class-join.jpg) center/cover}
 body[data-lesson-view=teacher] [data-purpose=scene-background]>img,body:has(#join-dialog[open]) [data-purpose=scene-background]>img{visibility:hidden}
@@ -158,8 +157,17 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 .glass-toolbar{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #participants-grid .camera-feed::before{filter:none;background:#685a4c}
 }
-</style></head>
-<body class="relative h-full w-full overflow-hidden bg-neutral-900 text-slate-100 flex flex-col justify-between">
+</style><style>
+body[data-lesson-view=teacher] [data-purpose=participants-stage]{width:clamp(155px,23vw,310px);right:2%;overflow:auto}
+body[data-lesson-view=teacher] #speaker-view{right:27%}
+body[data-lesson-view=teacher] #participants-grid [data-student-id]{min-width:0}
+body[data-lesson-view=teacher] #participants-grid .glass-badge-dark{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+body[data-lesson-view=board] [data-purpose=floating-dock] [data-purpose=dock-divider]{display:none}
+@media(max-width:680px) and (orientation:portrait){body[data-lesson-view=teacher] [data-purpose=participants-stage]{width:94%;top:61%;height:auto}body[data-lesson-view=teacher] #speaker-view{right:3%;left:3%}body[data-lesson-view=teacher] #participants-grid{grid-auto-columns:minmax(90px,25%)}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}body[data-lesson-view=board] #board-view:not([hidden]),body[data-lesson-view=teacher] #speaker-view:not([hidden]),body[data-lesson-view=gallery] #participants-grid{animation:class-view-in .24s ease-out}@keyframes class-view-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
+</style><link rel="stylesheet" href="classroom-ui.css"></head>
+<body class="lab-app relative h-full w-full overflow-hidden bg-neutral-900 text-slate-100 flex flex-col justify-between">
 <!-- BEGIN: Background Layer -->
 <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden" data-purpose="scene-background">
 <img alt="Photorealistic sunlit classroom interior" class="w-full h-full object-cover object-center filter brightness-[0.98] contrast-[1.02]" src="media/gallery-day.jpg"/>
@@ -171,9 +179,9 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <div class="relative z-10 w-full h-full flex flex-col justify-between safe-padding">
 <!-- BEGIN: Top Navigation & Status Bar -->
 <header class="w-full flex items-center justify-between pointer-events-auto" data-purpose="top-header">
-<a class="sardor-logo" aria-label="Laboratoriyalarga qaytish" href="/#laboratoriyalar"></a><div id="camera-tools" hidden><span id="my-role"></span><button id="camera-toggle" class="invite-trigger" type="button">Kamerani yoqish</button><button type="button" class="invite-trigger" id="resume-sound" hidden>Ovozni eshitish</button><span id="camera-note" role="status"></span></div>
+<div class="lab-identity"><a class="lab-brand" href="/" aria-label="Saboqchi bosh sahifasi"><img src="/dizayn/saboqchi-logo.webp" width="29" height="29" alt=""><span>Saboqchi</span></a><a class="lab-back" href="/#laboratoriyalar"><span aria-hidden="true">←</span> Laboratoriyalar</a></div><div id="camera-tools" hidden><span id="my-role"></span><button id="camera-toggle" class="invite-trigger" type="button">Kamerani yoqish</button><button type="button" class="invite-trigger" id="resume-sound" hidden>Ovozni eshitish</button><span id="camera-note" role="status"></span></div>
 <button type="button" id="invite-button" class="invite-trigger"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20c0-4 2-7 7-7 2 0 3.5.5 4.5 1.4M18 9v8m-4-4h8"/></svg> Talaba taklif qilish</button>
-<div class="flex items-center gap-2.5">
+<div class="classroom-status flex items-center gap-2.5">
 <!-- Fullscreen Toggle Button -->
 <button aria-label="To'liq ekranga o'tish" class="glass-badge-dark hover:bg-black/65 transition-all text-xs font-medium text-white/90 px-3 py-1.5 rounded-full flex items-center gap-1.5 active:scale-95 shadow-sm hover:shadow" data-purpose="fullscreen-toggle" id="fullscreen-btn" onclick="toggleFullScreen()">
 <svg class="w-3.5 h-3.5" fill="none" id="fullscreen-enter-icon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
@@ -193,7 +201,7 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <span id="class-timer">04:30</span>
 </div>
 </div>
-</header>
+<button type="button" id="lesson-plan" hidden><span id="live-title"></span><span id="live-topic"></span></button></header>
 <!-- END: Top Navigation & Status Bar -->
 <!-- BEGIN: Participants Grid Section -->
 <main class="w-full flex-1 flex items-center justify-center py-2 sm:py-3" data-purpose="participants-stage">
@@ -271,7 +279,7 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <!-- END: Participants Grid Section -->
 <!-- BEGIN: Floating Bottom Control Bar -->
 <footer class="w-full flex justify-center pb-2 pointer-events-auto" data-purpose="floating-dock">
-<nav aria-label="Virtual Classroom Controls" class="glass-toolbar rounded-full p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2.5 shadow-floating">
+<nav aria-label="Sinf boshqaruvi" class="glass-toolbar rounded-full p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2.5 shadow-floating">
 <!-- Button 1: "Orqaga burilish" (Links/triggers back to blackboard view) -->
 <button class="flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full hover:bg-white/15 active:bg-white/25 active:scale-95 transition-all text-white font-normal text-xs sm:text-sm whitespace-nowrap" id="btn-return-board" title="Doskaga o'tish">
 <!-- Curved return arrow icon -->
@@ -281,9 +289,9 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
 </svg>
 </div>
-<span class="pr-1 tracking-wide">Orqaga burilish</span>
+<span>Doska</span>
 </button>
-<div class="h-6 w-px bg-white/20"></div>
+<div class="h-6 w-px bg-white/20" data-purpose="dock-divider" aria-hidden="true"></div>
 <!-- Button 2: Microphone Toggle -->
 <button aria-label="Mikrofon" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all bg-white/10 hover:bg-white/20 active:scale-95 text-white" id="mic-toggle-btn" title="Mikrofonni yoqish/o'chirish">
 <!-- Mic muted line representation -->
@@ -298,7 +306,7 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
 <line x1="12" x2="12" y1="19" y2="22"></line>
 </svg>
-</button>
+<span>Mikrofon</span></button>
 <!-- Button 3: Participation / Analytics Bar Chart -->
 <button aria-label="Statistika" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all bg-white/10 hover:bg-white/20 active:scale-95 text-white" id="btn-analytics" title="Faollik statistikasi">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
@@ -306,7 +314,7 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <line x1="12" x2="12" y1="20" y2="4"></line>
 <line x1="6" x2="6" y1="20" y2="14"></line>
 </svg>
-</button>
+<span>Statistika</span></button>
 <!-- Button 4: Timer / Stopwatch Control -->
 <button aria-label="Taymer sozlamalari" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all bg-white/10 hover:bg-white/20 active:scale-95 text-white" id="btn-timer-modal" title="Dars taymeri">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
@@ -314,17 +322,17 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <line x1="12" x2="12" y1="2" y2="6"></line>
 <line x1="12" x2="15" y1="14" y2="11"></line>
 </svg>
-</button>
-<button id="teacher-screen" title="O‘qituvchi">Ustoz</button><button id="react-hand" class="guest-action" title="Qo‘l ko‘tarish" aria-label="Qo‘l ko‘tarish"><img src="media/hand-raised.svg" alt=""></button><button id="react-ok" class="guest-action" title="Tushundim" aria-label="Tushundim"><img src="media/understood.svg" alt=""></button><button id="lesson-chat">Chat</button><button type="button" id="lesson-questions">Savollar<span id="question-count" hidden></span></button><button type="button" id="btn-end-lesson" class="teacher-only end-lesson-btn" title="Darsni yakunlash">Darsni yakunlash</button></nav>
+<span>Taymer</span></button>
+<button id="teacher-screen" title="O‘qituvchi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Ustoz</span></button><button id="react-hand" class="guest-action" title="Qo‘l ko‘tarish" aria-label="Qo‘l ko‘tarish"><img src="media/hand-raised.svg" alt=""><span>Qo&#8216;l ko&#8216;tarish</span></button><button id="react-ok" class="guest-action" title="Tushundim" aria-label="Tushundim"><img src="media/understood.svg" alt=""><span>Tushundim</span></button><button id="lesson-chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 18 3 21l.5-6A8.5 8.5 0 1 1 12 21a9 9 0 0 1-7-3Z"/><path d="M8 11h8m-8 4h5"/></svg><span>Chat</span></button><button type="button" id="lesson-questions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 5.3 2c-.9.8-2.4 1.3-2.4 3m0 2.6v.4"/></svg><span>Savollar</span><span id="question-count" hidden></span></button><button type="button" id="btn-end-lesson" class="teacher-only end-lesson-btn" title="Darsni yakunlash">Darsni yakunlash</button></nav>
 </footer>
 <!-- END: Floating Bottom Control Bar -->
 </div>
 <!-- END: Interactive Overlay Scene Container -->
 <dialog id="student-dialog" aria-labelledby="focus-name">
-<div id="focus-rail"></div><div id="focus-media"></div><div class="focus-bar"><span id="focus-name"></span><button type="button" id="remove-student" hidden>Talabani chiqarish</button><button type="button" onclick="this.closest('dialog').close()">Yopish</button></div>
+<div id="focus-rail"></div><div id="focus-media"></div><div class="focus-bar"><span id="focus-name"></span><button type="button" id="remove-student" hidden>Darsdan chiqarish</button><button type="button" onclick="this.closest('dialog').close()">Yopish</button></div>
 </dialog>
 <!-- BEGIN: Interactive Toast Notification -->
-<div class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2 glass-badge-dark text-white text-xs font-medium px-4 py-2 rounded-full shadow-2xl flex items-center gap-2" id="toast-notification">
+<div class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2 glass-badge-dark text-white text-xs font-medium px-4 py-2 rounded-full shadow-2xl flex items-center gap-2" id="toast-notification" role="status" aria-live="polite">
 <span id="toast-message">Xabar</span>
 </div>
 <!-- END: Interactive Toast Notification -->
@@ -434,13 +442,13 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 <div id="lan-invite-box" hidden style="margin-top:10px"><label for="lan-invite-link">Mahalliy tarmoq (Wi-Fi) havolasi</label><input id="lan-invite-link" readonly></div>
 <p id="invite-status" role="status">Sinf havolasini talabaga yuboring.</p>
 <a id="try-invite" target="_blank" rel="noopener" hidden>Talaba sifatida sinab ko‘rish ↗</a><footer><button type="button" class="secondary" id="dismiss-invite">Yopish</button><button type="button" id="copy-invite">Nusxalash</button></footer></dialog>
-<dialog class="invite-dialog" id="join-dialog" aria-labelledby="join-title"><form id="join-form">
+<dialog class="invite-dialog" id="join-dialog" aria-labelledby="join-title"><form id="join-form" novalidate>
 <h2 id="join-title">Sinfga qo‘shilish</h2><label for="guest-name">Ismingiz</label><input id="guest-name" autocomplete="given-name" required maxlength="48">
 <label><input type="checkbox" id="join-camera" checked style="width:auto"> Kameramni sinfga ko‘rsatish</label><p id="join-status" role="status"></p><footer><button id="join-submit">Qo‘shilish</button></footer></form></dialog>
 <section id="board-view" hidden><div id="board-teacher"></div><iframe id="whiteboard" title="Dars doskasi" allow="clipboard-read; clipboard-write"></iframe><div class="view-actions"><button id="back-gallery">Talabalarga qaytish</button><button id="save-board">PNG saqlash</button><button type="button" id="reader-mode" hidden aria-pressed="false">Yaqinlashtirish</button><span id="sync-state" role="status"></span></div></section>
-<section id="speaker-view" hidden><div id="teacher-feed" data-student-id="teacher"><div class="teacher-off">Kamera o‘chiq</div><span>O‘qituvchi</span></div><div class="view-actions"><button id="speaker-back">Talabalarga qaytish</button></div></section>
-<dialog id="lesson-panel" class="invite-dialog"><h2 id="panel-title"></h2><div id="lesson-content"></div><form id="message-form"><input id="lesson-message" maxlength="600" placeholder="Xabar yozing…" required><button>Yuborish</button></form><form id="question-form" hidden><label for="question-text">Savolingiz</label><div><input id="question-text" maxlength="600" required><button type="submit">Yuborish</button></div></form><form id="answer-form" hidden><label for="answer-text" id="answer-label">Javob</label><div><input id="answer-text" maxlength="600" required><button type="submit">Javob berish</button></div></form><p id="question-notice" role="status"></p><div id="timer-actions"><button data-command="pause">Pauza</button> <button data-command="start">Davom</button> <button data-command="reset">Qaytarish</button></div><footer><button id="lesson-details" type="button" hidden>Mavzu va bosqichlar</button><button id="finish-lesson" hidden>Darsni yakunlash</button><button id="panel-close">Yopish</button></footer></dialog>
-<dialog class="invite-dialog" id="details-dialog"><form id="details-form">
+<section id="speaker-view" hidden><div id="teacher-feed" data-student-id="teacher"><div class="teacher-off"><span>Kamera o&#8216;chiq</span><button type="button" id="teacher-camera-shortcut">Kamerani yoqish</button></div><span>O‘qituvchi</span></div><div class="view-actions"><button id="speaker-back">Talabalarga qaytish</button></div></section>
+<dialog id="lesson-panel" class="invite-dialog"><h2 id="panel-title"></h2><div id="lesson-content"></div><form id="message-form"><input id="lesson-message" maxlength="600" placeholder="Xabar yozing…" required><button>Yuborish</button></form><form id="question-form" hidden novalidate><label for="question-text">Savolingiz</label><div><input id="question-text" maxlength="600" required><button type="submit">Yuborish</button></div></form><form id="answer-form" hidden><label for="answer-text" id="answer-label">Javob</label><div><input id="answer-text" maxlength="600" required><button type="submit">Javob berish</button></div></form><p id="question-notice" role="status"></p><div id="timer-actions"><button data-command="pause">Pauza</button> <button data-command="start">Davom</button> <button data-command="reset">Qaytarish</button></div><footer><button id="lesson-details" type="button" hidden>Mavzu va bosqichlar</button><button id="finish-lesson" hidden>Darsni yakunlash</button><button id="panel-close">Yopish</button></footer></dialog>
+<dialog class="invite-dialog" id="lesson-plan-dialog" aria-labelledby="lesson-plan-title"><h2 id="lesson-plan-title"></h2><ol id="lesson-stages"></ol><p id="lesson-stages-empty" hidden>Bosqich kiritilmagan.</p><footer><button type="button" id="close-lesson-plan">Yopish</button></footer></dialog><dialog class="invite-dialog" id="details-dialog"><form id="details-form">
 <h2>Dars mavzusi va bosqichlari</h2><label for="lesson-title">Dars mavzusi</label><input id="lesson-title" maxlength="120">
 <label for="lesson-topics">Bosqichlar yoki mavzular (har biri yangi qatorda)</label><textarea id="lesson-topics" rows="5" style="width:100%;border:1px solid #b5aba1"></textarea>
 <p id="details-status" role="status"></p><footer><button type="button" id="details-close">Bekor qilish</button><button>Saqlash</button></footer>

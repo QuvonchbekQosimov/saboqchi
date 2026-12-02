@@ -8,7 +8,7 @@
   background: var(--theme-surface);
   border: 1px solid var(--theme-line);
   border-radius: clamp(14px, 2.3vw, 27px);
-  box-shadow: 0 20px 50px #0d0a2e47;
+  box-shadow: 0 20px 50px #1624371e;
 }
 
 .lesson-tour .tour-steps {

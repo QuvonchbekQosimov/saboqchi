@@ -225,7 +225,8 @@
   el('join-form').onsubmit = e => {
     e.preventDefault();
     const name = el('guest-name').value.trim();
-    if (name) enter(name); else el('join-status').textContent = 'Ismingizni kiriting.';
+    if (name) enter(name);
+    else {el('join-status').textContent='Ismingizni kiriting.';el('guest-name').focus();}
   };
   request(studentsURL(),{headers:membershipHeaders(true)}).then(() => {
     if (identity.name) {el('guest-name').value=identity.name;el('join-camera').checked=identity.camera===true;enter(identity.name);}

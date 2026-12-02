@@ -1,0 +1,140 @@
+.lab-app{font-family:"Manrope Variable",system-ui,sans-serif;color:var(--theme-ink)}
+.lab-app :is(h1,h2){font-family:"Outfit Variable","Manrope Variable",sans-serif;letter-spacing:-.025em}
+.lab-app :is(.invite-dialog,.invite-trigger){font-family:inherit}
+[data-purpose=top-header]{gap:8px;flex-wrap:wrap;justify-content:space-between}
+[data-purpose=top-header] .lab-identity{margin-inline-end:auto}
+[data-purpose=top-header] :is(.lab-brand,.lab-back){min-height:38px}
+.is-teacher #invite-button{margin-inline-end:0}
+#lesson-plan{display:flex;align-items:baseline;gap:8px;max-width:100%;min-height:36px;background:var(--theme-brand);color:#fff;border:1px solid #fff8;border-radius:9px;padding:5px 11px;text-align:start}
+#lesson-plan span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+#lesson-plan #live-title{font-weight:800}
+#live-topic:empty{display:none}
+#lesson-stages{display:grid;gap:6px;margin:0;padding-inline-start:24px}
+#lesson-stages li{padding:6px;border-radius:8px;overflow-wrap:anywhere}
+#lesson-stages li[aria-current]{background:var(--theme-tint);color:var(--theme-brand);font-weight:800}
+#lesson-stages button{text-align:left}
+.lab-app .glass-toolbar{border-radius:14px;background:#172d49ed;border-color:#e8eef589;box-shadow:0 8px 24px #16243750;backdrop-filter:blur(14px)}
+.lab-app .glass-badge-dark,.lab-app #my-role{background:#162437e8;color:#fff;font-size:12px}
+.lab-app .invite-trigger,.lab-app .view-actions button{color:var(--theme-ink);background:var(--theme-canvas);border-radius:9px;box-shadow:none}
+.lab-app :is(.view-actions button,.invite-dialog button):hover{filter:brightness(.94)}
+.lab-app .invite-dialog{background:var(--theme-canvas);color:var(--theme-ink);border:1px solid var(--theme-line);border-radius:20px}
+.lab-app .invite-dialog h2{font-size:1.5rem;font-weight:700}
+.lab-app .invite-dialog button{background:var(--theme-brand);color:var(--theme-on-brand)}
+.lab-app .invite-dialog button.secondary{background:var(--theme-tint);color:var(--theme-ink)}
+.lab-app .invite-dialog :is(input,textarea){border-color:var(--theme-control)}
+.lab-app .reaction-chip{background:var(--theme-canvas);color:var(--theme-brand);font-size:12px}
+.lab-app [data-purpose=session-timer]{font-variant-numeric:tabular-nums}
+.lab-app [data-purpose=session-timer] svg{color:var(--theme-deep-text)}
+.lab-app :is(.invite-dialog,.glass-toolbar) :focus-visible,.lab-app :is(.invite-trigger,.lab-back,.lab-brand):focus-visible{outline:3px solid var(--theme-focus);outline-offset:2px}
+.lab-app #board-view iframe{border:1px solid var(--theme-line);border-radius:12px}
+.lab-app[data-lesson-view=board] [data-purpose=scene-background]>div{display:none}
+.lab-app [data-purpose=floating-dock] nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px;max-width:100%;overflow:visible}
+.lab-app [data-purpose=floating-dock] nav>button{flex:0 0 auto;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:40px;width:auto;height:auto;border:1px solid #fff2;border-radius:9px;background:#ffffff18;color:#fff;padding:5px 8px;font-size:12px;font-weight:750}
+.lab-app [data-purpose=floating-dock] nav>button:is(:hover,[aria-pressed=true]){background:#ffffff35}
+.lab-app [data-purpose=floating-dock] nav>:is(#teacher-screen,#lesson-chat,#lesson-questions){background:#ffffff18;color:#fff;border-radius:9px}
+.lab-app [data-purpose=floating-dock] nav>:is(#teacher-screen,#lesson-chat,#lesson-questions):hover{background:#ffffff35}
+.lab-app [data-purpose=floating-dock] nav>button:focus-visible{outline-color:#d8e8ff;outline-offset:1px}
+.lab-app [data-purpose=floating-dock] nav>button svg,.lab-app [data-purpose=floating-dock] nav>button img{width:16px;height:16px;flex:none}
+.lab-app [data-purpose=floating-dock] nav>button:is(#react-hand,#react-ok){display:none}
+.lab-app.is-student [data-purpose=floating-dock] nav>button:is(#react-hand,#react-ok){display:inline-flex}
+.lab-app.is-student [data-purpose=floating-dock] nav>#btn-timer-modal,.lab-app[data-lesson-view=teacher] [data-purpose=floating-dock] nav>#teacher-screen,.lab-app[data-lesson-view=board] [data-purpose=floating-dock] nav>#btn-return-board{display:none}
+.lab-app [data-purpose=floating-dock] [data-purpose=dock-divider]{display:none}
+.lab-app #btn-end-lesson,.lab-app #remove-student,.lab-app #finish-lesson{background:var(--theme-danger)!important;color:white!important;border-radius:9px}
+.lab-app #question-count{color:var(--theme-brand);background:var(--theme-tint);margin-inline:0}
+.lab-app #lesson-panel[data-type=stats]{width:min(550px,calc(100% - 24px))}
+.lab-app #lesson-panel[data-type=stats] #lesson-content{max-height:min(55dvh,590px)}
+.live-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 12px}
+.live-metrics div{padding:10px;border-radius:10px;background:var(--theme-tint);display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.live-metrics dt,.stats-row small{font-size:12px;color:var(--theme-muted)}
+.live-metrics dd{font:700 1.55rem/1.2 "Outfit Variable",sans-serif;font-variant-numeric:tabular-nums}
+.live-reactions{display:grid;gap:5px;margin-block:10px}
+.live-reactions progress{display:block;width:100%;height:9px;appearance:none;border:0;border-radius:9px;background:var(--theme-tint);color:var(--theme-brand);overflow:hidden}
+.live-reactions progress::-webkit-progress-bar{background:var(--theme-tint)}
+.live-reactions progress::-webkit-progress-value{background:var(--theme-brand);border-radius:9px}
+.live-reactions progress::-moz-progress-bar{background:var(--theme-brand);border-radius:9px}
+.stats-row{padding-block:5px;border-bottom:1px solid var(--theme-line)}
+.stats-row small{display:block}
+.stats-samples{margin-top:9px;font-size:13px}
+.stats-samples summary{cursor:pointer;font-weight:750}
+.lab-app .invite-dialog .stats-kick{background:var(--theme-danger-bg)!important;color:var(--theme-danger)!important;border-radius:8px!important}
+.lab-app #teacher-feed,.lab-app #focus-media{background:#162437e0;border:1px solid #ffffff6e}
+.lab-app #teacher-feed .teacher-off{align-content:center;justify-items:center;gap:8px;text-align:center;padding:8px;pointer-events:none}
+.lab-app #teacher-feed .teacher-off button{pointer-events:auto;background:var(--theme-canvas);color:var(--theme-ink);border-radius:9px;padding:6px 10px;font-size:12px}
+.lab-app.is-student #teacher-feed .teacher-off button{display:none}
+.lab-app[data-lesson-view=teacher] #speaker-view{display:grid;align-content:center;justify-items:center;gap:9px}
+.lab-app[data-lesson-view=teacher] #speaker-view #teacher-feed{width:min(100%,800px);max-height:53dvh;margin:0}
+.lab-app #teacher-feed>span{font-size:12px}
+@media(min-width:761px){
+  #participants-grid [data-student-id]:not([data-guest]) video:not([data-wide]){object-fit:cover;object-position:center 20%}
+  .lab-app[data-lesson-view=teacher] [data-purpose=participants-stage]{width:min(34vw,480px);top:22%;bottom:20%;scrollbar-width:thin}
+  .lab-app[data-lesson-view=teacher] #speaker-view{inset:13% 38% 18% 4%}
+  .lab-app[data-lesson-view=teacher] main #participants-grid:not(.expanded),.lab-app[data-lesson-view=teacher] main #participants-grid.expanded{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:none;align-content:start}
+}
+@media(min-width:901px) and (min-height:600px){.lab-app #board-view{inset:13% 8% 21%;top:max(100px,13%)}}
+@media(max-width:760px){
+  #participants-grid [data-student-id]:not([data-guest]) .camera-feed::before{background:radial-gradient(ellipse,#9c8c7b,#53493d)}
+  .lab-app #lesson-plan{order:5;max-width:100%;width:100%;justify-content:space-between}
+  .lab-app [data-purpose=top-header]{gap:4px}
+  .lab-app #my-role{padding:3px 6px}
+  .lab-app [data-purpose=floating-dock] nav>button{min-height:39px;padding-inline:7px;gap:4px}
+  .lab-app[data-lesson-view=teacher] #speaker-view{inset:19% 4% 43%}
+  .lab-app[data-lesson-view=teacher] [data-purpose=participants-stage]{inset:auto 3% 20%;width:94%;height:16%;overflow:auto;scrollbar-width:none}
+  .lab-app[data-lesson-view=teacher] main #participants-grid:not(.expanded),.lab-app[data-lesson-view=teacher] main #participants-grid.expanded{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(94px,24%);overflow:visible;height:100%;width:100%;padding:3px}
+  .lab-app[data-lesson-view=teacher] main #participants-grid button{max-height:100%}
+  .lab-app:not(.is-student)[data-lesson-view=board] #board-view{top:22%;bottom:26%}
+}
+@media(prefers-reduced-motion:no-preference){
+  .lab-app[data-lesson-view=board] #board-view:not([hidden]){animation:board-arrive .23s ease-out}
+  @keyframes board-arrive{from{opacity:.65;transform:perspective(800px) rotateY(-2deg) translateX(8px)}to{opacity:1;transform:none}}
+  .lab-app .invite-dialog{transition:opacity .18s,translate .18s,overlay .18s allow-discrete,display .18s allow-discrete;opacity:0;translate:0 7px}
+  .lab-app .invite-dialog[open]{opacity:1;translate:0}
+  @starting-style{.lab-app .invite-dialog[open]{opacity:0;translate:0 7px}}
+}
+
+
+.lab-app #lesson-plan{flex:0 1 auto;max-width:min(42vw,540px);min-width:0}
+#lesson-plan #live-title{overflow-wrap:anywhere}
+.lab-app [data-purpose=floating-dock] nav>button:is(#react-hand,#react-ok) img{filter:brightness(0) invert(1)}
+.lab-app [data-purpose=floating-dock] nav>button:is(#react-hand,#react-ok)[aria-pressed=true]{outline:2px solid #e1eaff;outline-offset:0;background:#4e6590;box-shadow:none}
+.lab-app[data-lesson-view=teacher] [data-purpose=participants-stage]{scrollbar-color:#9caecc82 #16243730;overscroll-behavior:contain}
+.lab-app.is-student[data-lesson-view=teacher] #participants-grid>[data-guest]{order:-1}
+@media(min-width:761px){
+ .lab-app[data-lesson-view=teacher] [data-purpose=participants-stage]{top:20%;bottom:17%}
+ .lab-app[data-lesson-view=teacher] #participants-grid>button{height:clamp(90px,16dvh,144px);aspect-ratio:auto}
+}
+@media(max-width:760px){
+ .lab-app .safe-padding{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));padding-top:max(8px,env(safe-area-inset-top))}
+ .lab-app [data-purpose=top-header]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 7px;align-items:center}
+ [data-purpose=top-header] .lab-identity{grid-column:1;grid-row:1;flex-wrap:nowrap;gap:4px}
+ [data-purpose=top-header] .classroom-status{grid-column:2;grid-row:1}
+ [data-purpose=top-header] #camera-tools{grid-column:1;grid-row:2;min-width:0;gap:4px}
+ [data-purpose=top-header] #invite-button{grid-column:2;grid-row:2}
+ .lab-app [data-purpose=top-header] #lesson-plan{grid-column:1/-1;width:100%;max-width:none;justify-content:flex-start;padding:4px 9px;min-height:30px}
+ .lab-app [data-purpose=top-header] #lesson-plan span{flex:0 1 auto}
+ .lab-app [data-purpose=top-header] :is(.lab-brand,.lab-back,.invite-trigger){min-height:36px;line-height:1.1;padding:4px 7px}
+ .lab-app [data-purpose=top-header] .lab-brand{font-size:1rem}
+ .lab-app #camera-tools .invite-trigger{font-size:12px}
+ .lab-app [data-purpose=session-timer]{padding-inline:7px}
+ .lab-app [data-purpose=floating-dock] nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,460px);gap:4px}
+ .lab-app [data-purpose=floating-dock] nav>button{width:100%;min-width:0;min-height:43px;padding:4px;gap:3px;font-size:11px;line-height:1.1;white-space:normal}
+ .lab-app [data-purpose=floating-dock] nav>button svg,.lab-app [data-purpose=floating-dock] nav>button img{width:13px;height:13px}
+ .lab-app #btn-end-lesson{white-space:normal}
+ #participants-grid [data-student-id]:not([data-guest]) video[data-idle]{object-fit:cover;object-position:center 20%}
+ .lab-app[data-lesson-view=teacher] #speaker-view{inset:20% 3% 43%}
+ .lab-app[data-lesson-view=teacher] [data-purpose=participants-stage]{inset:auto 3% 15%;width:94%;height:24dvh;max-height:210px;min-height:112px;overflow-y:auto;overflow-x:hidden}
+ .lab-app[data-lesson-view=teacher] main #participants-grid:not(.expanded),.lab-app[data-lesson-view=teacher] main #participants-grid.expanded{
+   grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,10dvh);align-content:start;height:auto;min-height:0;padding:0;gap:6px;
+ }
+ .lab-app[data-lesson-view=teacher] #participants-grid>button{height:100%;width:100%;aspect-ratio:auto}
+ .lab-app[data-lesson-view=teacher] #participants-grid>button .absolute.bottom-2\.5{left:4px;bottom:4px}
+ .lab-app[data-lesson-view=teacher] #participants-grid .glass-badge-dark{padding:2px 5px;font-size:11px}
+}
+@media(max-width:405px){
+ .lab-app [data-purpose=top-header] .lab-identity .lab-brand span{display:none}
+ .lab-app [data-purpose=top-header] .lab-identity .lab-brand{padding:4px 6px}
+ .lab-app [data-purpose=top-header] #my-role{font-size:11px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .lab-app[data-lesson-view=teacher] #speaker-view{inset:25% 45% 23% 3%}
+ .lab-app[data-lesson-view=teacher] [data-purpose=participants-stage]{inset:27% 3% 22% auto;width:41%;height:auto;min-height:0}
+}

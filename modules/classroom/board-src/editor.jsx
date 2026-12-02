@@ -2,13 +2,16 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Excalidraw, MainMenu, exportToBlob, CaptureUpdateAction} from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
+import {localizeBoard} from './uzbek.js';
 
 // The editor gets its role and board state from the classroom page.
 if (window.parent === window) {
   location.replace('/students.html?view=board');
 } else {
   const lesson=parent.lesson;
-  const root=createRoot(document.getElementById('root'));
+  const container=document.getElementById('root');
+  const root=createRoot(container);
+  localizeBoard(container);
   const initial=lesson.board();
   let api,signature='';
   function key(elements,state,files){
@@ -46,7 +49,9 @@ if (window.parent === window) {
 
   window.saveBoard=async()=>{
     if(!api)return;
-    const blob=await exportToBlob({elements:api.getSceneElements(),files:api.getFiles(),appState:api.getAppState(),mimeType:'image/png'});
+    const elements=api.getSceneElements();
+    if(!elements.some(element=>!element.isDeleted))throw new Error("Doska bo‘sh. Saqlashdan oldin yozing yoki chizing.");
+    const blob=await exportToBlob({elements,files:api.getFiles(),appState:api.getAppState(),mimeType:'image/png'});
     const a=document.createElement('a');a.download='sinf-doskasi.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   root.render(<Excalidraw viewModeEnabled={!lesson.teacher} initialData={{elements:initial.elements,files:initial.files,appState:{viewBackgroundColor:initial.background},scrollToContent:true}}

@@ -54,14 +54,19 @@ export function lessonReports(file, json) {
 
   async function handle(req,res,url,owner) {
     const room = url.searchParams.get('room');
-    const key = digest(req.headers.authorization?.replace(/^Bearer /,'') || '');
+    const bearer = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+    const key = digest(bearer || '');
+    const view = url.searchParams.get('view');
     const db = database();
     const report = db.prepare('SELECT * FROM reports WHERE room=?').get(room);
     if (!report) return json(res,404,{error:'Bu dars uchun hisobot topilmadi.'});
     const activity=JSON.parse(report.activity);
     const ownsReport=owner && db.prepare('SELECT 1 FROM report_owners WHERE room=? AND owner=?').get(room,owner);
     const topics=activity.topics || [];
-    if (req.method === 'GET' && (key === report.teacher || ownsReport)) {
+    const member = bearer && db.prepare('SELECT feedback FROM responses WHERE room=? AND member=?').get(room,key);
+    // A participant credential takes precedence over the shared browser account.
+    const teacherAccess = view !== 'student' && !member && (key === report.teacher || (!bearer && ownsReport));
+    if (req.method === 'GET' && teacherAccess) {
       const rows = db.prepare('SELECT feedback FROM responses WHERE room=?').all(room);
       const replies = rows.filter(r=>r.feedback).map(r=>JSON.parse(r.feedback));
       const counts = issues.map(issue=>({issue,count:replies.filter(r=>r.issue===issue).length}));
@@ -70,8 +75,7 @@ export function lessonReports(file, json) {
         received:replies.length,average:replies.length ? replies.reduce((s,r)=>s+r.rating,0)/replies.length : null,
         counts,notes:replies.filter(r=>r.note).map(r=>({issue:r.issue,topic:r.topic,note:r.note}))});
     }
-    const member = db.prepare('SELECT feedback FROM responses WHERE room=? AND member=?').get(room,key);
-    if (!member) return json(res,403,{error:'Bu hisobotga kirish huquqi yo‘q.'});
+    if (!member || view==='teacher') return json(res,403,{error:'Bu hisobotga kirish huquqi yo‘q.'});
     if (req.method==='GET') return json(res,200,{role:'student',issues,topics,title:activity.title,feedback:JSON.parse(member.feedback)});
     if (req.method!=='POST' || req.headers['content-type']!=='application/json') return json(res,400,{error:'So‘rov noto‘g‘ri.'});
     const chunks=[];

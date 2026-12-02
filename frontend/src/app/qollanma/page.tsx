@@ -1,10 +1,24 @@
-import {Site,StartLink} from "@/features/marketing/SiteChrome";
+import { Site } from "@/features/marketing/SiteChrome";
+import { laboratoryHref } from "@/shared/laboratories";
 import "../site.css";
-export const metadata={title:"Qo‘llanma • Saboqchi"};
-const steps=[
-["Mavzu va rejimni tanlang","Erkin savol uchun Umumiy rejimini oching. Mavzuni mashq qilish, ishni himoya qilish yoki dars o‘tish uchun tegishli rejimni tanlang."],
-["Doskada fikringizni ko‘rsating","Matn yozing, shakl chizing yoki ovoz bilan tushuntiring. AI yordamchi chizma taklif qilsa, uni doskaga qo‘shishni o‘zingiz tasdiqlaysiz."],
-["Savolga javob bering","Ovozli javobdagi formula xato yozilsa, matnini tuzating. Dars o‘tish rejimida qo‘l ko‘targan AI o‘quvchiga so‘z bering."],
-["Xulosaga qayting","Mashq oxirida qaysi fikrlar dalil bilan tasdiqlangani va qaysi savollar ochiq qolganini ko‘ring. Xulosani yuklab olishingiz mumkin."]
-];
-export default function Guide(){return <Site current="/qollanma"><section className="public-inner"><h1>Saboqchi bilan <em>ilk mashq</em></h1><div className="guide-list">{steps.map(([title,body],i)=><article key={title}><b>0{i+1}</b><div><h2>{title}</h2><p>{body}</p></div></article>)}</div><StartLink/></section></Site>}
+
+export const metadata = { title: "Qo‘llanma · Saboqchi", alternates: { canonical: "/qollanma" } };
+
+const steps = [
+  { title: "Jonli dars", copy: "Ustoz sifatida sinfni oching va talabalarga taklif havolasini yuboring. Doskadan, mikrofon va savollar navbatidan foydalaning. Dars yakunida savollar va talaba fikrlarini hisobotda ko‘ring.", mode: "teach", link: "Jonli sinfni ochish" },
+  { title: "Ilmiy himoya", copy: "Ismingiz va mavzuni kiriting, taqdimotni oching va ustoz-hakamni taklif qiling. Savol-javobni o‘tkazing. Kengash yopiq ovoz berish orqali yakuniy qarorni tasdiqlaydi.", mode: "defend", link: "Himoyani ochish" },
+  { title: "O‘zlashtirish", copy: "Matn yozing yoki PDF yoxud TXT faylini yuklang. Suhbatda manba bo‘yicha savol bering yoki mashq tuzing. Manba havolasini ulashishingiz mumkin.", mode: "learn", link: "Mashqni ochish" },
+] as const;
+
+export default function Guide() {
+  return <Site current="/qollanma">
+    <section className="public-inner">
+      <h1>Saboqchi qo‘llanmasi</h1>
+      <div className="guide-list">
+        {steps.map(({ title, copy, mode, link }) => <article key={mode}><div>
+          <h2>{title}</h2><p>{copy}</p><a className="site-cta" href={laboratoryHref(mode)}>{link}</a>
+        </div></article>)}
+      </div>
+    </section>
+  </Site>;
+}

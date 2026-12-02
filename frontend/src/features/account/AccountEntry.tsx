@@ -11,6 +11,7 @@ export function AccountEntry({ action }: { action: AccountAction }) {
       <section className={styles.panel} aria-labelledby="account-title">
         <h1 id="account-title" className={styles.title}>{registering ? "Ro‘yxatdan o‘tish" : "Saboqchiga kirish"}</h1>
         <AccountForm action={action} />
+        {!registering && <p className={styles.switch}><Link href="/parolni-tiklash">Parolni unutdingizmi?</Link></p>}
         <p className={styles.switch}>
           {registering ? "Hisobingiz bormi?" : "Saboqchida yangimisiz?"}{" "}
           <Link href={registering ? "/kirish" : "/royxatdan-otish"}>

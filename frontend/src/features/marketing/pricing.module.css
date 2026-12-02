@@ -14,7 +14,7 @@
 
 .intro .title {
   font: 760 clamp(3.1rem, 8vw, 6.4rem) / .94 "Outfit Variable", "Manrope Variable", sans-serif;
-  letter-spacing: -.055em;
+  letter-spacing: -.03em;
 }
 
 .availability {
@@ -60,7 +60,7 @@
   color: var(--theme-on-brand);
 }
 
-.planHeader h2 {
+.planHeader :is(h2,h3) {
   margin: 0;
   font-size: clamp(1.42rem, 2.18vw, 1.92rem);
   font-weight: 820;
@@ -221,12 +221,13 @@
 }
 
 .personal .action {
-  border-color: var(--plan-line);
-  color: var(--theme-on-brand);
+  border-color: var(--theme-canvas);
+  background: var(--theme-canvas);
+  color: var(--theme-brand);
 }
 
 .personal .action:hover {
-  background: var(--plan-line);
+  background: var(--theme-tint);
 }
 
 .personal .action:focus-visible {
@@ -260,3 +261,7 @@
     gap: 17px;
   }
 }
+
+.planFeedback{grid-column:1/-1;margin:0;color:#1e365c}
+.plan button.action{font:inherit;font-weight:700;cursor:pointer}
+.plan button.action:disabled{opacity:.63;cursor:wait}

@@ -4,7 +4,9 @@ test("pricing shows the selected term and opens the free sample", async ({ page 
   await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("link", { name: "Tariflar bilan tanishish" }).click();
+  await page.getByRole("navigation", { name: "Asosiy navigatsiya" }).getByRole("link", { name: "Tariflar" }).click();
+  await expect(page).toHaveURL(/#tariflar$/);
+  await page.getByRole("link", { name: "Tariflar tafsiloti" }).click();
   await expect(page).toHaveURL(/\/tariflar$/);
   await expect(page.getByRole("heading", { name: "Tariflar", exact: true })).toBeVisible();
   await expect(page.getByText("Rejalashtirilgan obunalar")).toBeVisible();

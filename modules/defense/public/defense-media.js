@@ -299,14 +299,15 @@ window.defenseMedia = (() => {
     mediaSummary();
   }
 
-  function mediaErrorMessage(err) {
+  function mediaErrorMessage(err,kind) {
+    const device=kind==='camera'?'Kamera':'Mikrofon';
     if (!navigator.mediaDevices?.getUserMedia) {
       return 'Kamera va mikrofon uchun localhost yoki HTTPS manzilidan foydalaning.';
     }
     return ({
-      NotAllowedError: 'Brauzerda kamera/mikrofon ruxsati berilmadi.',
-      NotFoundError: 'Kamera yoki mikrofon qurilmasi topilmadi.',
-      NotReadableError: 'Kamera yoki mikrofon boshqa dasturda band.',
+      NotAllowedError: device+' uchun brauzer ruxsatini bering.',
+      NotFoundError: device+' qurilmasi topilmadi.',
+      NotReadableError: device+' boshqa dasturda band.',
       OverconstrainedError: 'Qurilma tanlangan o‘lchamni qo‘llamadi.',
     })[err?.name] || err?.message || 'Media qurilmasini yoqib bo‘lmadi.';
   }
@@ -340,7 +341,7 @@ window.defenseMedia = (() => {
         paint();
         refreshAllOutgoing();
       } catch (err) {
-        window.DfUI?.alert?.(mediaErrorMessage(err));
+        window.DfUI?.alert?.(mediaErrorMessage(err,kind));
       }
       return;
     }
@@ -365,7 +366,7 @@ window.defenseMedia = (() => {
         };
         refreshAllOutgoing();
       } catch (err) {
-        window.DfUI?.alert?.(mediaErrorMessage(err));
+        window.DfUI?.alert?.(mediaErrorMessage(err,kind));
       }
     }
   }
