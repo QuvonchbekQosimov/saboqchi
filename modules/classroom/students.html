@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+
+<html class="h-full w-full overflow-hidden select-none" lang="uz"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Sinf Xonasi - O'quvchilar Ko'rinishi</title>
+<link rel="stylesheet" href="classroom.css">
+<link rel="icon" href="media/img/sardor-logo.png">
+<!-- BEGIN: Custom Global Styles -->
+<style data-purpose="global-layout">
+    /* Ensure true viewport height including mobile safe areas */
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    
+    /* Support safe area insets for notches & home bars */
+    .safe-padding {
+      padding-top: max(1rem, env(safe-area-inset-top));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      padding-left: max(1.25rem, env(safe-area-inset-left));
+      padding-right: max(1.25rem, env(safe-area-inset-right));
+    }
+  </style>
+<style data-purpose="glass-effects">
+    /* Ultra-refined glassmorphism to match photorealistic scene */
+    .glass-tile {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, rgba(245, 240, 230, 0.18) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 30px -5px rgba(78, 64, 46, 0.18), inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
+    }
+    
+    .glass-toolbar {
+      background: linear-gradient(180deg, rgba(145, 125, 105, 0.38) 0%, rgba(100, 80, 60, 0.48) 100%);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 16px 40px -10px rgba(50, 40, 25, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    .glass-badge-dark {
+      background: rgba(18, 16, 14, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 0.5px solid rgba(255, 255, 255, 0.25);
+    }
+    
+    .avatar-glass-circle {
+      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.45) 0%, rgba(210, 195, 175, 0.25) 100%);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+  </style>
+<!-- END: Custom Global Styles -->
+<style>
+    .camera-feed { position:absolute; inset:5px; overflow:hidden; border-radius:inherit; background:#8d8277; isolation:isolate }
+    .camera-feed::before { content:""; position:absolute; inset:-16px; background:var(--poster) center/cover; filter:blur(9px) brightness(.83); z-index:-1 }
+    .camera-feed video { width:100%; height:100%; display:block; object-fit:contain }
+    .raised-hand { width:21px; height:21px; object-fit:contain }
+    #participants-grid {width:min(60vw, 105dvh); padding:0}
+    #participants-grid [data-speaking="true"] {box-shadow:0 0 0 2px #f2ede2,0 5px 18px #30271942}
+    #participants-grid button {color:inherit}
+    #student-dialog {padding:0;border:1px solid #fff8;border-radius:20px;width:min(540px,88vw);height:min(68dvh,580px);margin:auto;background:#aa9c89;color:white}
+    #student-dialog::backdrop {background:#201a155c;backdrop-filter:blur(5px)}
+    #student-dialog .camera-feed {inset:0}
+    .focus-initial {position:absolute;inset:0;display:grid;place-items:center;font-size:5rem}
+    .focus-bar {position:absolute;bottom:15px;left:15px;right:15px;display:flex;align-items:center;justify-content:space-between}
+    .focus-bar>* {padding:.45rem .85rem;border-radius:99px;background:#30281ed9}
+    @media (max-width:767px) and (orientation:portrait) {#participants-grid {width:min(92vw,69dvh)}}
+    @media (orientation:landscape) {#participants-grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<style>
+.reaction-chip,.invite-trigger{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #ffffff8c;border-radius:999px;background:#f1ebe1ed;color:#34302d;font:550 14px/1.15 system-ui;box-shadow:0 2px 8px #31281e28}
+.glass-badge-dark span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}[data-guest] .absolute{max-width:90%}.reaction-chip{gap:3px;padding:2px 6px;font-size:11px;line-height:15px}.reaction-icon{width:13px;height:13px;flex:none}.invite-trigger{padding:9px 13px;min-height:40px}
+.invite-dialog{width:min(400px,calc(100% - 32px));margin:auto;padding:24px;border:1px solid #fff9;border-radius:22px;background:#f7f3ed;color:#302c28;box-shadow:0 18px 50px #2d221d44;font:16px/1.45 system-ui}
+.invite-dialog::backdrop{background:#201a155c;backdrop-filter:blur(5px)}
+.invite-dialog h2{font-size:21px;font-weight:600;margin:0 0 16px}.invite-dialog label{display:block;font-size:14px;margin-bottom:5px}.invite-dialog input{width:100%;padding:10px;border-radius:10px;border:1px solid #b5aba1;background:#fff;color:#282421}.invite-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.invite-dialog button{padding:8px 14px;background:#453e37;color:white;border-radius:10px}.invite-dialog button.secondary{background:#e8e1d8;color:#39332d}.invite-dialog p{margin-top:8px;font-size:14px}.invite-dialog :disabled{opacity:.55}
+[data-purpose="participants-stage"]{min-height:0}#participants-grid.expanded{align-self:stretch;align-content:start;max-height:100%;overflow-y:auto;padding:6px;scrollbar-width:thin}
+.invite-trigger:focus-visible,.reaction-chip:focus-visible,.invite-dialog :focus-visible{outline:2px solid #554637;outline-offset:2px}
+[hidden]{display:none!important}
+</style><style>
+#try-invite{display:inline-block;margin:12px 0 0;color:#483b30;text-decoration:underline;text-underline-offset:3px}
+#participants-grid{min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+#participants-grid>button{min-width:0;overflow:hidden}
+#participants-grid.expanded{grid-auto-rows:max-content;align-self:center;max-height:100%;padding:5px}
+.camera-feed video[data-wide]{object-fit:cover;object-position:center}
+.camera-feed.live{background:#312d28}.live video{object-position:center!important}
+#camera-tools{display:flex;align-items:center;gap:6px}#camera-note{position:absolute;top:4rem;left:1rem;max-width:80%;padding:6px 10px;border-radius:8px;background:#322c26;color:white;font-size:14px}#camera-note:empty{display:none}
+</style><style>
+#board-view,#speaker-view{position:absolute;inset:7% 3% 13%;z-index:15}#board-view iframe{width:100%;height:100%;border:5px solid #bcb5a7;border-radius:14px;background:#fff}.view-actions{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:7px}.view-actions button,#teacher-screen,#lesson-chat,.guest-action{background:#eee6d9ed;color:#332d27;border-radius:25px;padding:8px 12px;font-size:14px}.view-actions span{background:#fff;color:#372c20}.guest-action img{width:18px;height:18px}.guest-action[aria-pressed=true]{outline:2px solid #d9822b;background:#fff1cc;box-shadow:0 0 0 3px #f6c45366}.guest-action,.is-student #btn-timer-modal{display:none}.is-student .guest-action{display:inline-flex}.actual-reaction{position:absolute;right:5%;top:5%}body:is([data-lesson-view=board],[data-lesson-view=teacher]) [data-purpose=participants-stage]{visibility:hidden}body[data-lesson-view=board] #btn-return-board,body[data-lesson-view=teacher] #teacher-screen{display:none}
+#lesson-content{max-height:40dvh;overflow:auto;overflow-wrap:anywhere}#message-form{display:flex;gap:4px}#message-form input{min-width:0}#teacher-feed{position:relative;overflow:hidden;border-radius:24px;width:min(650px,84vw);aspect-ratio:16/10;margin:7vh auto 0;background:#857868}#teacher-feed>img{width:100%;height:100%;object-fit:cover}#teacher-feed>span{position:absolute;bottom:10px;left:10px;color:white;background:#322b23bd;border-radius:16px;padding:4px 10px}#teacher-feed .camera-feed{inset:0}
+body[data-lesson-view=board] [data-purpose=floating-dock],body[data-lesson-view=teacher] [data-purpose=floating-dock]{position:relative;z-index:16;pointer-events:none}body[data-lesson-view=board] nav,body[data-lesson-view=teacher] nav{pointer-events:auto}#board-view{bottom:21%;top:9%}#speaker-view{bottom:21%}
+@media(max-width:760px){[data-purpose=floating-dock] nav{max-width:98vw;overflow-x:auto;flex-shrink:0}[data-purpose=floating-dock] nav>button{flex-shrink:0}#board-view{inset:9% 1% 22%}#teacher-feed{margin-top:12vh;width:88vw}}
+</style><style>
+#student-dialog{position:fixed;width:100vw;height:100dvh;max-width:none;max-height:none;background:linear-gradient(#86551f36,#80511840),url(media/student-focus.jpg) center/cover;border:0;border-radius:0}
+#focus-media{position:absolute;left:17%;top:18%;width:43%;height:54%;overflow:hidden;border:4px solid #f2dfcaba;border-radius:22px;background:#a69785}
+#focus-rail,body[data-lesson-view=teacher] [data-purpose=participants-stage]{position:absolute;left:auto;right:2%;top:8%;bottom:14%;width:14%;display:block;visibility:visible;z-index:17;overflow:auto}
+#focus-rail #participants-grid,body[data-lesson-view=teacher] main #participants-grid{width:100%;max-height:none;display:grid;grid-template-columns:1fr;gap:7px;padding:4px}
+#focus-rail .avatar-glass-circle,body[data-lesson-view=teacher] main .avatar-glass-circle{max-width:45%;height:auto;aspect-ratio:1}
+#student-dialog .focus-bar{bottom:5%;left:24%;right:auto;gap:12px}
+#speaker-view{right:18%}#teacher-feed{max-height:55dvh}
+@media(max-width:680px) and (orientation:portrait){#focus-media{left:5%;width:90%;top:13%;height:44%}#focus-rail,body[data-lesson-view=teacher] [data-purpose=participants-stage]{left:3%;right:3%;top:61%;bottom:auto;width:94%;height:17%}#focus-rail #participants-grid,body[data-lesson-view=teacher] main #participants-grid{grid-auto-flow:column;grid-auto-columns:25%;grid-template-columns:none;overflow:visible}#speaker-view{right:3%}#teacher-feed{max-height:42dvh}}
+</style><style>
+#board-teacher{position:absolute;right:1%;top:-7%;z-index:2;pointer-events:none}#board-teacher #teacher-feed{width:clamp(70px,10vw,150px);height:auto;margin:0;border:2px solid #eee8dc;border-radius:12px}#board-teacher #teacher-feed>span{font-size:11px;bottom:2px;left:2px;padding:1px 4px}
+#focus-rail button[hidden]{display:none!important}.is-teacher #camera-tools{margin-right:6px}.is-teacher #invite-button{margin-right:auto}
+</style><style>
+body[data-lesson-view=board] [data-purpose=scene-background]{background:url(media/teacher-board.jpg) center / 100% 100% no-repeat}
+body[data-lesson-view=board] [data-purpose=scene-background]>img{visibility:hidden}
+@media(min-width:980px) and (min-height:600px){#board-view{inset:12.3% 10.8% 32% 11.4%}#board-view iframe{border-radius:3px;border-width:2px}.view-actions{margin-top:12px}}
+</style><style>
+body.is-student[data-lesson-view=board] [data-purpose=scene-background]{background-image:url(media/student-board.jpg)}
+body[data-lesson-view=teacher] [data-purpose=scene-background]{background:url(media/teacher-stage.jpg) center/cover}
+body:has(#join-dialog[open]) [data-purpose=scene-background]{background:url(media/class-join.jpg) center/cover}
+body[data-lesson-view=teacher] [data-purpose=scene-background]>img,body:has(#join-dialog[open]) [data-purpose=scene-background]>img{visibility:hidden}
+body:has(#join-dialog[open]) main{visibility:hidden}
+</style><style>.teacher-off{position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:clamp(11px,2vw,20px)}#teacher-feed:has(.live) .teacher-off{display:none}main #participants-grid:not(.expanded){grid-template-columns:repeat(2,minmax(0,1fr));width:min(64vw,80dvh)}body[data-lesson-view=teacher] main #participants-grid:not(.expanded){width:100%;grid-template-columns:1fr}#my-role{color:white;background:#32291fd9;border-radius:20px;padding:5px 9px;font-size:13px}@media(max-width:680px){main #participants-grid:not(.expanded){width:94%}#my-role{font-size:11px;padding:3px}.is-teacher #invite-button{font-size:12px}}</style><style>
+@media(max-width:900px),(max-height:530px){
+ body.is-student[data-lesson-view=board] .safe-padding{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:4px;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ body.is-student[data-lesson-view=board] main{display:none}
+ body.is-student[data-lesson-view=board] header{gap:4px;flex-wrap:wrap}
+ body.is-student[data-lesson-view=board] #board-view{position:static;min-height:0;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:3px}
+ body.is-student[data-lesson-view=board] #whiteboard{grid-column:1/-1;width:100%;height:100%;min-height:0;border:2px solid #bcb5a7;border-radius:6px}
+ body.is-student[data-lesson-view=board] #board-teacher{grid-column:1;grid-row:2;position:static}
+ body.is-student[data-lesson-view=board] #board-teacher #teacher-feed{width:56px;height:42px;aspect-ratio:auto}
+ #board-teacher .teacher-off{display:none}body.is-student #board-teacher #teacher-feed:not(:has(.live))>span{inset:0;display:grid;place-content:center;margin:0;padding:0;text-align:center;font-size:10px;border-radius:0}body.is-student #board-teacher #teacher-feed:not(:has(.live))>span::after{content:"Kamera o‘chiq";font-size:8px}
+ body.is-student[data-lesson-view=board] #board-view .view-actions{grid-column:2;grid-row:2;margin:0;justify-content:flex-end;gap:3px;flex-wrap:wrap}
+ body.is-student[data-lesson-view=board] #board-view button{font-size:12px;min-height:44px;padding:4px 7px}
+ #sync-state:empty{display:none}
+ body.is-student[data-lesson-view=board] [data-purpose=floating-dock]{padding:0}
+ body.is-student[data-lesson-view=board] nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;width:100%;max-width:100%;overflow:visible;padding:3px}
+ body.is-student[data-lesson-view=board] nav button{min-width:40px;min-height:44px}
+ body.is-student[data-lesson-view=board] nav>div{display:none}
+ body.is-student[data-lesson-view=board] .invite-trigger{min-height:40px}
+ #reader-mode[aria-pressed=true]{background:#443e37;color:white}
+}
+</style><style>.teacher-only{display:none!important}.is-teacher .teacher-only{display:inline-flex!important;align-items:center;gap:5px}.end-lesson-btn{background:#b92d32!important;color:#fff!important;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:500;white-space:nowrap}.end-lesson-btn:hover{background:#cf3238!important}#remove-student,#finish-lesson{background:#b92d32;color:#fff}.stats-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.stats-kick{padding:4px 10px!important;font-size:12px!important;border-radius:999px!important;background:#b92d32!important;color:#fff!important;flex:none}</style><style>
+#lesson-questions{min-height:36px;padding:7px 11px;border-radius:24px;background:#efe5d7;color:#332d27;font-size:14px;white-space:nowrap}
+#question-count{display:inline-grid;place-items:center;min-width:18px;margin-left:4px;border-radius:10px;background:#685540;color:#fff;font-size:12px;padding:0 3px}
+.question-entry{padding:8px 0;border-bottom:1px solid #d5c9ba;overflow-wrap:anywhere}
+.question-entry p{margin:4px 0}.question-entry time{font-size:12px;color:#63554a}
+.question-entry footer{justify-content:flex-start;margin-top:6px}
+#question-form,#answer-form{margin-top:12px}#question-form>div,#answer-form>div{display:flex;gap:6px}
+#question-form input,#answer-form input{min-width:0}#question-form button,#answer-form button{white-space:nowrap}
+#question-notice:empty{display:none}
+.question-hand-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:#f0e3c7;color:#4a3519;font-size:13px}
+.question-hand-bar button{padding:5px 10px;font-size:12px}
+</style><style>
+@media(max-width:760px){[data-purpose=floating-dock] nav{display:flex;flex-wrap:wrap;justify-content:center;overflow:visible;max-width:calc(100vw - 20px);gap:4px}
+.glass-tile{backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.glass-toolbar{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#participants-grid .camera-feed::before{filter:none;background:#685a4c}
+}
+</style></head>
+<body class="relative h-full w-full overflow-hidden bg-neutral-900 text-slate-100 flex flex-col justify-between">
+<!-- BEGIN: Background Layer -->
+<div class="absolute inset-0 z-0 pointer-events-none overflow-hidden" data-purpose="scene-background">
+<img alt="Photorealistic sunlit classroom interior" class="w-full h-full object-cover object-center filter brightness-[0.98] contrast-[1.02]" src="media/gallery-day.jpg"/>
+<!-- Subtle warmth overlay uniting the glass surface reflections -->
+<div class="absolute inset-0 bg-amber-950/5 mix-blend-soft-light"></div>
+</div>
+<!-- END: Background Layer -->
+<!-- BEGIN: Interactive Overlay Scene Container -->
+<div class="relative z-10 w-full h-full flex flex-col justify-between safe-padding">
+<!-- BEGIN: Top Navigation & Status Bar -->
+<header class="w-full flex items-center justify-between pointer-events-auto" data-purpose="top-header">
+<a class="sardor-logo" aria-label="Laboratoriyalarga qaytish" href="/#laboratoriyalar"></a><div id="camera-tools" hidden><span id="my-role"></span><button id="camera-toggle" class="invite-trigger" type="button">Kamerani yoqish</button><button type="button" class="invite-trigger" id="resume-sound" hidden>Ovozni eshitish</button><span id="camera-note" role="status"></span></div>
+<button type="button" id="invite-button" class="invite-trigger"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20c0-4 2-7 7-7 2 0 3.5.5 4.5 1.4M18 9v8m-4-4h8"/></svg> Talaba taklif qilish</button>
+<div class="flex items-center gap-2.5">
+<!-- Fullscreen Toggle Button -->
+<button aria-label="To'liq ekranga o'tish" class="glass-badge-dark hover:bg-black/65 transition-all text-xs font-medium text-white/90 px-3 py-1.5 rounded-full flex items-center gap-1.5 active:scale-95 shadow-sm hover:shadow" data-purpose="fullscreen-toggle" id="fullscreen-btn" onclick="toggleFullScreen()">
+<svg class="w-3.5 h-3.5" fill="none" id="fullscreen-enter-icon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+</svg>
+<svg class="w-3.5 h-3.5 hidden" fill="none" id="fullscreen-exit-icon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+</svg>
+<span class="hidden sm:inline" id="fullscreen-text">To‘liq ekran</span>
+</button>
+<!-- Session Countdown Clock (Matches visual pill 04:30) -->
+<div class="glass-badge-dark text-white text-xs sm:text-sm font-semibold tracking-wider px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm" data-purpose="session-timer">
+<svg class="w-3.5 h-3.5 text-amber-200" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<polyline points="12 6 12 12 16 14"></polyline>
+</svg>
+<span id="class-timer">04:30</span>
+</div>
+</div>
+</header>
+<!-- END: Top Navigation & Status Bar -->
+<!-- BEGIN: Participants Grid Section -->
+<main class="w-full flex-1 flex items-center justify-center py-2 sm:py-3" data-purpose="participants-stage">
+<div class="w-full max-w-5xl max-h-[70vh] grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4 md:gap-5 px-1 sm:px-4" id="participants-grid">
+<!-- CARD 1: Malika (Active speaker state with soft blue neon glow) -->
+<button type="button" class="group relative aspect-[4/3] rounded-2xl md:rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] border border-white/50 bg-neutral-900/20" data-purpose="student-card-active-speaker" data-speaking="false" data-student-id="malika" data-student-name="Malika" onclick="openStudentCard(this)">
+<div class="camera-feed" style="--poster:url('media/malika-poster.jpg')">
+<video autoplay muted loop playsinline preload="metadata" poster="media/malika-poster.jpg" src="media/malika-jim-tile.mp4" data-idle="media/malika-jim-tile.mp4" data-talking="media/malika-gapryapti-tile.mp4" aria-label="Malika videosi"></video>
+</div>
+<!-- Bottom-left name and audio status tag -->
+<div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
+<div class="glass-badge-dark text-white text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow">
+<svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+<span>Malika</span>
+</div>
+</div>
+</button>
+<!-- CARD 3: Nodira (Camera on with Green "Tushundim 👍" badge) -->
+<button type="button" class="group relative aspect-[4/3] rounded-2xl md:rounded-3xl overflow-hidden glass-tile cursor-pointer transition-all duration-300 hover:scale-[1.02]" data-purpose="student-card-with-reaction" data-student-id="nodira" data-student-name="Nodira" onclick="openStudentCard(this)">
+<div class="camera-feed" style="--poster:url('media/nodira-poster.jpg')">
+<video autoplay muted loop playsinline preload="metadata" poster="media/nodira-poster.jpg" src="media/nodira-jim-tile.mp4" data-idle="media/nodira-jim-tile.mp4" data-talking="media/nodira-gapryapti-tile.mp4" aria-label="Nodira videosi"></video>
+</div>
+<!-- Bottom-left name and audio status -->
+<div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
+<div class="glass-badge-dark text-white text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow">
+<svg class="w-3 h-3 text-white/80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+<span>Nodira</span>
+</div>
+</div>
+</button>
+<!-- CARD 4: Sherbek (Hand raise badge '2 ✋') -->
+<button type="button" class="group relative aspect-[4/3] rounded-2xl md:rounded-3xl overflow-hidden glass-tile cursor-pointer transition-all duration-300 hover:scale-[1.02]" data-purpose="student-card-hand-raise-2" data-student-id="sherbek" data-student-name="Sherbek" onclick="openStudentCard(this)">
+<div class="camera-feed" style="--poster:url('media/sherbek-poster.jpg')">
+<video autoplay muted loop playsinline preload="metadata" poster="media/sherbek-poster.jpg" src="media/sherbek-jim-tile.mp4" data-idle="media/sherbek-jim-tile.mp4" data-talking="media/sherbek-gaptryapti-tile.mp4" aria-label="Sherbek videosi"></video>
+</div>
+<!-- Bottom-left name and audio status -->
+<div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
+<div class="glass-badge-dark text-white text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow">
+<svg class="w-3 h-3 text-white/80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+<span>Sherbek</span>
+</div>
+</div>
+</button>
+<!-- CARD 6: Aziz (Camera on - Young Man in White Shirt) -->
+<button type="button" class="group relative aspect-[4/3] rounded-2xl md:rounded-3xl overflow-hidden glass-tile cursor-pointer transition-all duration-300 hover:scale-[1.02]" data-purpose="student-card-aziz" data-student-id="aziz" data-student-name="Aziz" onclick="openStudentCard(this)">
+<div class="camera-feed" style="--poster:url('media/aziz-poster.jpg')">
+<video autoplay muted loop playsinline preload="metadata" poster="media/aziz-poster.jpg" src="media/Aziz-jim-tile.mp4" data-idle="media/Aziz-jim-tile.mp4" data-talking="media/Aziz-gapiryapti-tile.mp4" aria-label="Aziz videosi"></video>
+</div>
+<!-- Bottom-left name and audio status -->
+<div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
+<div class="glass-badge-dark text-white text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow">
+<svg class="w-3 h-3 text-white/80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+<span>Aziz</span>
+</div>
+</div>
+</button>
+</div>
+</main>
+<!-- END: Participants Grid Section -->
+<!-- BEGIN: Floating Bottom Control Bar -->
+<footer class="w-full flex justify-center pb-2 pointer-events-auto" data-purpose="floating-dock">
+<nav aria-label="Virtual Classroom Controls" class="glass-toolbar rounded-full p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2.5 shadow-floating">
+<!-- Button 1: "Orqaga burilish" (Links/triggers back to blackboard view) -->
+<button class="flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full hover:bg-white/15 active:bg-white/25 active:scale-95 transition-all text-white font-normal text-xs sm:text-sm whitespace-nowrap" id="btn-return-board" title="Doskaga o'tish">
+<!-- Curved return arrow icon -->
+<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 flex items-center justify-center">
+<svg class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-white transform -scale-x-100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
+<polyline points="9 14 4 9 9 4"></polyline>
+<path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+</svg>
+</div>
+<span class="pr-1 tracking-wide">Orqaga burilish</span>
+</button>
+<div class="h-6 w-px bg-white/20"></div>
+<!-- Button 2: Microphone Toggle -->
+<button aria-label="Mikrofon" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all bg-white/10 hover:bg-white/20 active:scale-95 text-white" id="mic-toggle-btn" title="Mikrofonni yoqish/o'chirish">
+<!-- Mic muted line representation -->
+<svg class="w-5 h-5 text-white" fill="none" id="mic-icon-muted" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<line x1="1" x2="23" y1="1" y2="23"></line>
+<path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"></path>
+<path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+<svg class="w-5 h-5 text-white hidden" fill="none" id="mic-icon-active" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+</button>
+<!-- Button 3: Participation / Analytics Bar Chart -->
+<button aria-label="Statistika" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all bg-white/10 hover:bg-white/20 active:scale-95 text-white" id="btn-analytics" title="Faollik statistikasi">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<line x1="18" x2="18" y1="20" y2="10"></line>
+<line x1="12" x2="12" y1="20" y2="4"></line>
+<line x1="6" x2="6" y1="20" y2="14"></line>
+</svg>
+</button>
+<!-- Button 4: Timer / Stopwatch Control -->
+<button aria-label="Taymer sozlamalari" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all bg-white/10 hover:bg-white/20 active:scale-95 text-white" id="btn-timer-modal" title="Dars taymeri">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="14" r="8"></circle>
+<line x1="12" x2="12" y1="2" y2="6"></line>
+<line x1="12" x2="15" y1="14" y2="11"></line>
+</svg>
+</button>
+<button id="teacher-screen" title="O‘qituvchi">Ustoz</button><button id="react-hand" class="guest-action" title="Qo‘l ko‘tarish" aria-label="Qo‘l ko‘tarish"><img src="media/hand-raised.svg" alt=""></button><button id="react-ok" class="guest-action" title="Tushundim" aria-label="Tushundim"><img src="media/understood.svg" alt=""></button><button id="lesson-chat">Chat</button><button type="button" id="lesson-questions">Savollar<span id="question-count" hidden></span></button><button type="button" id="btn-end-lesson" class="teacher-only end-lesson-btn" title="Darsni yakunlash">Darsni yakunlash</button></nav>
+</footer>
+<!-- END: Floating Bottom Control Bar -->
+</div>
+<!-- END: Interactive Overlay Scene Container -->
+<dialog id="student-dialog" aria-labelledby="focus-name">
+<div id="focus-rail"></div><div id="focus-media"></div><div class="focus-bar"><span id="focus-name"></span><button type="button" id="remove-student" hidden>Talabani chiqarish</button><button type="button" onclick="this.closest('dialog').close()">Yopish</button></div>
+</dialog>
+<!-- BEGIN: Interactive Toast Notification -->
+<div class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2 glass-badge-dark text-white text-xs font-medium px-4 py-2 rounded-full shadow-2xl flex items-center gap-2" id="toast-notification">
+<span id="toast-message">Xabar</span>
+</div>
+<!-- END: Interactive Toast Notification -->
+<!-- BEGIN: JavaScript Logic -->
+<script data-purpose="classroom-interaction-handlers">
+    // --- Fullscreen Handling with Escape and change listener ---
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const enterIcon = document.getElementById('fullscreen-enter-icon');
+    const exitIcon = document.getElementById('fullscreen-exit-icon');
+    const fullscreenText = document.getElementById('fullscreen-text');
+
+    function updateFullscreenUI() {
+      const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFull) {
+        enterIcon.classList.add('hidden');
+        exitIcon.classList.remove('hidden');
+        fullscreenText.textContent = "Chiqish";
+      } else {
+        enterIcon.classList.remove('hidden');
+        exitIcon.classList.add('hidden');
+        fullscreenText.textContent = "To‘liq ekran";
+      }
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.documentElement.webkitRequestFullscreen) {
+          document.documentElement.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+    const studentDialog = document.getElementById('student-dialog');
+    const focusMedia = document.getElementById('focus-media');
+    function setSpeaker(card) {
+      for (const tile of document.querySelectorAll('[data-student-id]')) {
+        const video = tile.querySelector('video[data-idle]');
+        const talking = tile === card && Boolean(video);
+        tile.dataset.speaking = String(talking);
+        if (video) {
+          const src = talking ? video.dataset.talking : video.dataset.idle;
+          if (video.getAttribute('src') !== src) video.setAttribute('src', src);
+        }
+      }
+    }
+    function openStudentCard(card) {
+      document.getElementById("remove-student").hidden=!window.lesson.teacher;
+      setSpeaker(card);
+      studentDialog.dataset.studentId=card.dataset.studentId;
+      const name = card.dataset.studentName;
+      document.getElementById('focus-name').textContent = name;
+      const feed = card.querySelector('.camera-feed');
+      if (feed) {
+        const copy=feed.cloneNode(true);
+        const enlarged=copy.querySelector('video[data-talking]');
+        if(enlarged)enlarged.src=enlarged.dataset.talking.replace('-tile.mp4','.mp4');
+        if (feed.querySelector('video').srcObject) copy.querySelector('video').srcObject=feed.querySelector('video').srcObject;
+        focusMedia.replaceChildren(copy);
+      } else {
+        const initial = document.createElement('span');
+        initial.className = 'focus-initial';
+        initial.textContent = name[0];
+        focusMedia.replaceChildren(initial);
+      }
+      document.getElementById('focus-rail').append(document.getElementById('participants-grid'));
+      for(const tile of document.querySelectorAll('#focus-rail [data-student-id]'))tile.hidden=tile===card;
+      if(!studentDialog.open)studentDialog.showModal();
+    }
+    studentDialog.addEventListener('close', () => {
+      document.querySelector('[data-purpose="participants-stage"]').append(document.getElementById('participants-grid'));
+      for(const tile of document.querySelectorAll('#participants-grid [data-student-id]'))tile.hidden=false;
+      setSpeaker(null);
+      focusMedia.replaceChildren();
+    });
+    // --- Toast notification utility ---
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      
+      clearTimeout(toastTimeout);
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+</script>
+<!-- END: JavaScript Logic -->
+<dialog class="invite-dialog" id="invite-dialog" aria-labelledby="invite-title">
+<a href="closed.html?history=1">O‘tgan darslar</a><h2 id="invite-title">Talaba taklif qilish</h2><label for="invite-link">Sinf havolasi</label><input id="invite-link" readonly>
+<div id="lan-invite-box" hidden style="margin-top:10px"><label for="lan-invite-link">Mahalliy tarmoq (Wi-Fi) havolasi</label><input id="lan-invite-link" readonly></div>
+<p id="invite-status" role="status">Sinf havolasini talabaga yuboring.</p>
+<a id="try-invite" target="_blank" rel="noopener" hidden>Talaba sifatida sinab ko‘rish ↗</a><footer><button type="button" class="secondary" id="dismiss-invite">Yopish</button><button type="button" id="copy-invite">Nusxalash</button></footer></dialog>
+<dialog class="invite-dialog" id="join-dialog" aria-labelledby="join-title"><form id="join-form">
+<h2 id="join-title">Sinfga qo‘shilish</h2><label for="guest-name">Ismingiz</label><input id="guest-name" autocomplete="given-name" required maxlength="48">
+<label><input type="checkbox" id="join-camera" checked style="width:auto"> Kameramni sinfga ko‘rsatish</label><p id="join-status" role="status"></p><footer><button id="join-submit">Qo‘shilish</button></footer></form></dialog>
+<section id="board-view" hidden><div id="board-teacher"></div><iframe id="whiteboard" title="Dars doskasi" allow="clipboard-read; clipboard-write"></iframe><div class="view-actions"><button id="back-gallery">Talabalarga qaytish</button><button id="save-board">PNG saqlash</button><button type="button" id="reader-mode" hidden aria-pressed="false">Yaqinlashtirish</button><span id="sync-state" role="status"></span></div></section>
+<section id="speaker-view" hidden><div id="teacher-feed" data-student-id="teacher"><div class="teacher-off">Kamera o‘chiq</div><span>O‘qituvchi</span></div><div class="view-actions"><button id="speaker-back">Talabalarga qaytish</button></div></section>
+<dialog id="lesson-panel" class="invite-dialog"><h2 id="panel-title"></h2><div id="lesson-content"></div><form id="message-form"><input id="lesson-message" maxlength="600" placeholder="Xabar yozing…" required><button>Yuborish</button></form><form id="question-form" hidden><label for="question-text">Savolingiz</label><div><input id="question-text" maxlength="600" required><button type="submit">Yuborish</button></div></form><form id="answer-form" hidden><label for="answer-text" id="answer-label">Javob</label><div><input id="answer-text" maxlength="600" required><button type="submit">Javob berish</button></div></form><p id="question-notice" role="status"></p><div id="timer-actions"><button data-command="pause">Pauza</button> <button data-command="start">Davom</button> <button data-command="reset">Qaytarish</button></div><footer><button id="lesson-details" type="button" hidden>Mavzu va bosqichlar</button><button id="finish-lesson" hidden>Darsni yakunlash</button><button id="panel-close">Yopish</button></footer></dialog>
+<dialog class="invite-dialog" id="details-dialog"><form id="details-form">
+<h2>Dars mavzusi va bosqichlari</h2><label for="lesson-title">Dars mavzusi</label><input id="lesson-title" maxlength="120">
+<label for="lesson-topics">Bosqichlar yoki mavzular (har biri yangi qatorda)</label><textarea id="lesson-topics" rows="5" style="width:100%;border:1px solid #b5aba1"></textarea>
+<p id="details-status" role="status"></p><footer><button type="button" id="details-close">Bekor qilish</button><button>Saqlash</button></footer>
+</form></dialog><dialog class="invite-dialog" id="teacher-login"><form id="teacher-login-form"><h2>Ustoz sifatida kirish</h2><label for="teacher-password">Ustoz paroli</label><input id="teacher-password" type="password" autocomplete="current-password" required><p id="login-message" role="status"></p><footer><button>Kirish</button></footer></form></dialog>
+<template id="guest-template"><button type="button" class="group relative aspect-[4/3] rounded-2xl md:rounded-3xl glass-tile cursor-pointer transition-all duration-300 hover:scale-[1.02] flex items-center justify-center" data-purpose="student-card-camera-off" onclick="openStudentCard(this)">
+<!-- Center Initial Monogram Ring -->
+<div class="avatar-glass-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-white/95 text-2xl sm:text-3xl font-light tracking-wide shadow-md group-hover:scale-105 transition-transform duration-300">
+
+          </div>
+<!-- Bottom-left name & mic pill -->
+<div class="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
+<div class="glass-badge-dark text-white text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow">
+<svg class="w-3 h-3 text-white/80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+<line x1="12" x2="12" y1="19" y2="22"></line>
+</svg>
+<span></span>
+</div>
+</div>
+</button></template>
+<script src="lesson.js"></script><script src="camera.js"></script><script src="classroom.js"></script></body></html>

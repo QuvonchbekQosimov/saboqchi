@@ -1,0 +1,46 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+
+type Lesson = {id:string; title:string; description:string; author:string; votes:number; rating:number|null};
+
+async function request(path:string, body?:unknown) {
+  const res=await fetch("/api/elonlar"+path,{method:body?"POST":"GET",cache:"no-store",
+    headers:{"Content-Type":"application/json","X-Saboqchi-Account":"1"},
+    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(10000)});
+  const data=await res.json();
+  if(!res.ok)throw Error(data.error||"So‘rovni bajarib bo‘lmadi.");
+  return data;
+}
+export function LessonBoard() {
+  const [lessons,setLessons]=useState<Lesson[]>([]);
+  const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false);
+  async function reload(){const data=await request("");setLessons(data.lessons);setLoaded(true);}
+  useEffect(()=>{reload().catch(()=>setNotice("E’lonlarni yuklab bo‘lmadi."));},[]);
+  async function submit(e:FormEvent<HTMLFormElement>,id?:string){
+    e.preventDefault();if(busy)return;
+    const form=e.currentTarget,data=new FormData(form);setBusy(true);setNotice("");
+    try{
+      if(id)await request("/"+id+"/baho",{stars:Number(data.get("stars"))});
+      else await request("",Object.fromEntries(data));
+      await reload();form.reset();setNotice(id?"Bahoyingiz saqlandi.":"Dars bosh sahifaga joylandi.");
+    }catch(err){setNotice(err instanceof Error?err.message:"Qayta urinib ko‘ring.");}
+    finally{setBusy(false);}
+  }
+  return <section className="landing-width lab-section lesson-board" id="elonlar" aria-labelledby="board-heading">
+    <h2 id="board-heading">Ustozlarning darslari</h2>
+    <details><summary>Dars joylash</summary><p>Darsni joylash va baholash uchun <a href="/kirish">hisobingizga kiring</a>.</p>
+      <form onSubmit={e=>void submit(e)}><label>Dars nomi<input name="title" required maxLength={160}/></label>
+      <label>E’lon matni<textarea name="description" required maxLength={600}/></label>
+      <label>Dars materiali<textarea name="source" required minLength={10} maxLength={24000} rows={5}/></label>
+      <button className="landing-button landing-button-light" disabled={busy}>Darsni e’lon qilish</button></form>
+    </details>
+    <p role="status">{notice}</p>
+    {loaded && !lessons.length && <p>Hali dars e’lon qilinmagan.</p>}
+    <div className="lab-cards">{lessons.map(l=><article key={l.id}><h3>{l.title}</h3><p>{l.author}</p><p>{l.description}</p>
+      <p>{l.votes?`Reyting ${l.rating} / 5 · ${l.votes} ta baho`:"Hali baholanmagan"}</p>
+      <a className="landing-button landing-button-light" href={"/?manba="+l.id+"#manbali-mashq"}>Darsni ochish</a>
+      <form onSubmit={e=>void submit(e,l.id)}><label>Baho<select required name="stars" defaultValue=""><option value="">Tanlang</option>{[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label><button disabled={busy}>Baholash</button></form>
+    </article>)}</div>
+  </section>;
+}

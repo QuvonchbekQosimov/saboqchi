@@ -59,6 +59,8 @@ export default async function ModeIntro({ params }: { params: Promise<{ rejim: s
             <p className="mode-intro-label">{label}</p>
             <h1>{info.title}</h1>
             <p>{info.copy}</p>
+            {mode === "defend" && <a href="/laboratoriyalar/himoya/">Ustoz-hakam bilan himoyani boshlash</a>}
+            {mode === "teach" && <a href="/laboratoriyalar/sinf/students.html">Talabalar bilan jonli dars o‘tish</a>}
           </div>
           <div className="mode-intro-art" aria-hidden={info.art ? undefined : true}>
             <img src={`/dizayn/rejimlar/${mode}.webp`} alt={info.art} />

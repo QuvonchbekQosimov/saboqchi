@@ -63,7 +63,7 @@ test("mobile entrance and independent sample reach a report", async ({ page }) =
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: "Tayyor mashqni sinash" }).click();
-  await page.getByRole("button", { name: "Mashqni boshlash" }).click();
+  await page.getByRole("region", {name:"Tezlikdan masofani topish"}).getByRole("button", { name: "Mashqni boshlash" }).click();
   await page.getByLabel("Masofa (metr)").fill("12");
   await page.getByRole("button", { name: "Xulosani ko‘rish" }).click();
   await expect(page.getByRole("heading", { name: "Mashq xulosasi" })).toBeVisible();
@@ -137,7 +137,7 @@ test("home sections fill the viewport and link to the next section", async ({ pa
   await expect(documentRoot).toHaveCSS("scroll-behavior", "auto");
 
   const sectionIds = ["kirish", "goya", "jarayon", "namoyish", "himoya", "savollar", "boshlash"];
-  const sections = page.locator("main > section");
+  const sections = page.locator("main > section.landing-scene");
   const headerHeight = await page.locator("header.landing-header").evaluate(header => header.getBoundingClientRect().height);
   await expect(sections).toHaveCount(sectionIds.length);
 

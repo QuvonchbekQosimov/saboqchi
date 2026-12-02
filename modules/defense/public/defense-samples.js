@@ -1,0 +1,1 @@
+window.defenseSampleClips={male:{idle:'male-idle.mp4',speaking:'male-speaking.mp4'},female:{idle:'female-idle.mp4',speaking:'female-speaking.mp4'}};

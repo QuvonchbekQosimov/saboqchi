@@ -1,0 +1,4 @@
+.local-tls/
+node_modules/
+build-board.log
+netlify-entry/

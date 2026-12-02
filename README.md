@@ -1,8 +1,27 @@
 # Saboqchi
 
+## Birlashtirilgan ilovani ochish
+
+Windowsda loyiha ildizidagi **Saboqchi.cmd** faylini oching. Oldindan tayyorlangan Node paketlari va Python muhiti bilan u frontend, FastAPI, jonli sinf va himoya serverlarini ishga tushiradi. Brauzer manzili **http://127.0.0.1:3080/**. Boshqa kompyuterga ko‘chirganda avval quyidagi bog‘liqliklarni o‘rnatish bo‘limiga amal qiling.
+
+Himoyani boshlagan foydalanuvchi himoyachi sifatida kiradi. Ustoz uchun “Ustoz-hakamni taklif qilish” tugmasidan foydalaning. Ikki virtual hakam metodika va natijalar haqida mashq savollarini beradi. Ismni taklif qilingan ustoz o‘zi kiritadi. Birinchi ustoz rais, keyingi ustozlar kengash a’zosi sifatida qatnashadi. Bir xil Wi-Fi tarmog‘ida taklif HTTPS orqali ochiladi. Mahalliy sertifikat uchun ochiq CA fayli ishga tushirilganda `.saboqchi/.local-tls/classroom-ca.cer` manzilida yaratiladi. Jonli Gemini funksiyalari alohida API kalitini talab qiladi.
+
+Himoya xonalari `modules/defense/data/rooms`, dars bo‘yicha fikrlar va e’lonlar esa `.saboqchi` ichida saqlanadi. `npm run test:defense` himoyachi va hakam huquqlarini tekshiradi. `node scripts/check-defense.cjs` ishlayotgan ilovada ikki rol va taklif havolasini alohida brauzer seanslarida sinaydi.
+
+
 Next.js, React va Excalidraw asosidagi o‘zbekcha o‘quv muhiti. Umumiy, O‘zlashtirish, Himoya va Dars o‘tish rejimlari bitta doska va chatdan foydalanadi.
 
 Next.js ilovasi `frontend/` npm workspace’ida, FastAPI serveri `backend/` ichida joylashgan. [Arxitektura](docs/ARCHITECTURE.md) · [Yo‘l xaritasi](docs/ROADMAP.md)
+
+## Hackathon laboratoriyalari
+
+`npm run build` va `npm run hackathon` orqali uch laboratoriyani bitta manzilda oching: http://127.0.0.1:3050/#laboratoriyalar. Birinchi o‘rnatishda quyidagi Python va npm bog‘liqliklari kerak. Keyingi ishga tushirishda mahalliy laboratoriyalar internetga murojaat qilmaydi.
+
+- Jonli dars: Sardor sinfi materiali, Excalidraw, talabalarni taklif qilish, dars boshqaruvi va savol navbati.
+- Ilmiy himoya: komissiya, slayd va hujjatlar, savol-javob, yopiq ovoz va bayonnoma. Ma’lumotlar `modules/defense/data` ichida saqlanadi.
+- O‘zlashtirish: bosh sahifada PDF, TXT yoki matndan qidirish, manba parchalariga asoslangan chat va mashq. Mahalliy FastAPI kalit talab qilmaydi.
+
+Hackathon serveri loopbackda tinglaydi. Ustoz, talaba va komissiya rollarini bitta kompyuterda turli brauzer oynalari yoki profillarida sinang. Asosiy Saboqchi va Netlify nusxalari alohida ishlaydi.
 
 ## Lokal ishga tushirish
 

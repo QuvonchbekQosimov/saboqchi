@@ -278,3 +278,27 @@
   .landing-steps li { padding-top: 18px; }
   .landing-footer-inner { flex-wrap: wrap; gap: 7px 18px; }
 }
+
+.lab-section{margin-block:clamp(55px,9vw,115px);scroll-margin-top:98px;color:#241c16}
+.lab-section>h2{font-size:clamp(29px,4vw,55px);letter-spacing:-.04em;margin:0 0 24px;font-weight:650}
+.lab-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lab-cards article,.lab-practice{border:1px solid #d8b68550;border-radius:22px;background:#29221d;color:#fff6e7;padding:clamp(16px,2.8vw,31px)}
+.lab-cards article{display:flex;align-items:flex-start;flex-direction:column;gap:10px}.lab-cards svg{color:#e5ba88}
+.lab-cards h3,.lab-cards p{margin:0}.lab-cards h3{font-size:24px}.lab-cards p{color:#e2d1bc;margin-bottom:8px}.lab-cards a{margin-top:auto}
+.lab-practice-title{font-size:clamp(23px,3vw,37px);margin:45px 0 17px;scroll-margin-top:90px}
+.lab-practice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px}
+.lab-source,.lab-conversation form{display:grid;align-content:start;gap:10px}
+.lab-practice input,.lab-practice textarea{width:100%;background:#171411;color:#fff6e7;border:1px solid #b6a18880;border-radius:10px;padding:11px;font:inherit}
+.lab-upload{display:grid;gap:5px}.lab-practice button:disabled{opacity:.55;cursor:default}.lab-practice .landing-button:not(.landing-button-light){border:1px solid #c3aa89;color:#fff6e7}
+.lab-messages{max-height:330px;min-height:160px;overflow:auto;margin:0 0 12px}.lab-messages article{padding:12px;background:#ffffff13;border-radius:12px;margin-bottom:8px}.lab-messages article[data-role=user]{background:#b28b643a}.lab-messages p{margin:4px 0}.lab-messages blockquote{margin:8px 0 3px;padding-left:10px;border-left:2px solid #d1a672;color:#ead9c4}
+.lab-actions{display:flex;gap:7px;flex-wrap:wrap}.lab-error{grid-column:1/-1;color:#ffbda8;margin:0}
+@media(max-width:760px){.lab-cards,.lab-practice{grid-template-columns:1fr}}
+
+.lesson-board summary{cursor:pointer;font-weight:650}
+.lesson-board details{padding:1.25rem;border:1px solid #bac7db;border-radius:12px}
+.lesson-board form,.lesson-board label{display:grid;gap:.5rem}
+.lesson-board form{gap:.85rem;max-width:42rem;margin-block:1rem}
+.lesson-board :is(input,textarea,select){padding:.65rem;font:inherit;border:1px solid #7886a1;border-radius:6px;background:white;color:#172642;min-width:0;width:100%}
+.lesson-board article{overflow-wrap:anywhere}
+.lesson-board article form button{cursor:pointer;padding:.6rem}
+#room-messages{overflow-wrap:anywhere}

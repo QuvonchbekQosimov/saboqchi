@@ -30,6 +30,8 @@ def create_app(settings: Settings | None = None, provider: AIProvider | None = N
         yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.accounts = accounts
+    app.state.practice_database = settings.database
     register_error_handlers(app)
     app.include_router(api_router(access, provider, settings.live_model))
     app.include_router(account_router(accounts), prefix="/api")

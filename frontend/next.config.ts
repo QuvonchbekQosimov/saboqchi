@@ -15,6 +15,7 @@ function backendOrigin() {
 }
 
 const config: NextConfig = {
+  distDir: process.env.SABOQCHI_DIST_DIR || ".next",
   turbopack: { root: fileURLToPath(new URL("../", import.meta.url)) },
   poweredByHeader: false,
   devIndicators: false,

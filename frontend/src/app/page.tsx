@@ -4,6 +4,8 @@ import { BrandLink } from "@/shared/ui/BrandLink";
 import { AccountLink } from "@/features/account/AccountLink";
 import { DefensePreview } from "@/features/marketing/DefensePreview";
 import { LessonWalkthrough } from "@/features/marketing/LessonWalkthrough";
+import { LessonBoard } from "@/features/marketing/LessonBoard";
+import { PracticeLab } from "@/features/marketing/PracticeLab";
 import { TopicLauncher } from "@/features/marketing/TopicLauncher";
 import "@fontsource-variable/outfit";
 import "./studio.css";
@@ -21,7 +23,7 @@ const questions = [
   },
   {
     question: "Do‘stlarim va ustozim qanday qatnashadi?",
-    answer: "Rejaga ko‘ra, siz do‘stingizni darsga, ustozingizni esa himoya mashqiga taklif qilasiz. Ular AI qatnashchilari bilan bir mashg‘ulotda savol berishlari mumkin. Hozir buni sahifadagi namunalarda sinab ko‘rasiz.",
+    answer: "Jonli sinfda talabalar uchun taklif havolasini olasiz. Himoyani boshlaganingizda ustoz-hakam uchun alohida havola beriladi. U orqali ustoz savol beradi va ovoz beradi.",
   },
   {
     question: "Himoya mashqida nima qilaman?",
@@ -48,8 +50,9 @@ export default function Home() {
           <BrandLink className="landing-brand" />
           <nav aria-label="Bosh sahifa bo‘limlari">
             <a href="#jarayon">Qanday ishlaydi</a>
-            <a href="#namoyish">Namuna dars</a>
+            <a href="#laboratoriyalar">Laboratoriyalar</a>
             <a href="#himoya">Himoya mashqi</a>
+            <a href="#elonlar">Dars e’lonlari</a>
             <AccountLink current="/" />
           </nav>
           <a className="landing-button landing-button-light" href="#topic">Mashg‘ulot boshlash <ArrowUpRight size={17} aria-hidden="true" /></a>
@@ -76,6 +79,18 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="landing-width lab-section" id="laboratoriyalar" aria-labelledby="lab-title">
+          <h2 id="lab-title">Saboqchi laboratoriyalari</h2>
+          <div className="lab-cards">
+            <article><MessageCircle aria-hidden="true" /><h3>Jonli dars</h3><p>Talabalarni taklif qiling. Doska, kamera, mikrofon va savol navbatidan foydalaning.</p><a className="landing-button landing-button-light" href="/laboratoriyalar/sinf/students.html">Sinfni ochish</a></article>
+            <article><GraduationCap aria-hidden="true" /><h3>Ilmiy himoya</h3><p>Himoyachi sifatida taqdimotingizni boshlang. Ustoz-hakamni taklif qiling, savollarga javob bering va bahoni oling.</p><a className="landing-button landing-button-light" href="/laboratoriyalar/himoya/">Himoyani ochish</a></article>
+            <article><BookOpen aria-hidden="true" /><h3>O‘zlashtirish</h3><p>Matn yoki PDF asosida savol bering va javoblarni manba bilan solishtiring.</p><a className="landing-button landing-button-light" href="#manbali-mashq">Mashqni ochish</a></article>
+          </div>
+          <h3 className="lab-practice-title" id="manbali-mashq">Manba bilan o‘zlashtirish</h3>
+          <PracticeLab />
+        </section>
+
+        <LessonBoard />
         <section id="goya" className="landing-scene landing-idea" tabIndex={-1} aria-labelledby="idea-title">
           <div className="landing-width landing-scene-content idea-content">
             <h2 id="idea-title"><span className="landing-title-light">Tushuntirib ko‘ring.</span><br className="idea-break" /> Nimalarni bilishingizni sezasiz.</h2>
