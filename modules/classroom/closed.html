@@ -1,13 +1,19 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dars yakuni · Saboqchi</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#272e29;font:16px/1.5 system-ui}main{max-width:740px;margin:5vh auto;padding:20px}h1{font-size:clamp(2rem,6vw,3rem);margin:0}h2{font-size:1.25rem;margin:0 0 .65rem}section,form{background:#fff;padding:clamp(18px,4vw,30px);border:1px solid #dddcd4;border-radius:16px;margin:16px 0}label{font-weight:600;display:block;margin:16px 0 6px}select,textarea,button{font:inherit;padding:10px;border-radius:8px}select,textarea{width:100%;border:1px solid #8c968d}textarea{resize:vertical}button{background:#235342;color:white;border:0;cursor:pointer;margin-top:12px}a{color:#235342}p{margin:.3rem 0 .8rem}li{margin:.35rem 0;overflow-wrap:anywhere}ul{padding-left:1.25rem}small{color:#536057}
+main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.metric{padding:16px;background:#edf3ec;border-radius:12px}.metric strong{font-size:1.65rem;display:block;color:#244936}.bar-row{margin:13px 0}.bar-row span{display:block}.bar-row progress{width:100%;height:12px;accent-color:#427961}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.report-grid section{margin:0}.report-grid ul:empty{display:none}#report p,#report span{overflow-wrap:anywhere}#report button{margin-bottom:8px}@media(max-width:650px){.report-grid{grid-template-columns:1fr}}@media print{main{margin:0;max-width:100%}button,#past,#start{display:none}section{break-inside:avoid}}
 </style></head><body><main><h1 id="title">Dars yakunlandi</h1><p id="status" role="status"></p>
 <form id="survey" hidden><h2>Dars haqida fikringiz</h2><p>Ustoz javoblarni ismlarsiz ko‘radi.</p>
 <label for="rating">Mavzuni qay darajada tushundingiz?</label><select required id="rating"><option value="">Bahoni tanlang</option><option value="1">1 — tushunmadim</option><option value="2">2 — ozgina tushundim</option><option value="3">3 — qisman tushundim</option><option value="4">4 — asosan tushundim</option><option value="5">5 — to‘liq tushundim</option></select>
 <label for="issue">Darsning qaysi jihati sizga ko‘proq qiyinchilik tug‘dirdi?</label><select required id="issue"><option value="">Javobni tanlang</option></select>
 <div id="topic-field" hidden><label for="topic">Qaysi mavzu yoki bosqichda qiynaldingiz?</label><select id="topic"><option value="">Tanlanmagan</option></select></div><label for="note">Qaysi mavzu yoki misolda qiynaldingiz? Ustoz nimani yaxshilashi mumkin?</label><textarea id="note" maxlength="600" rows="3" placeholder="Ixtiyoriy izoh"></textarea><button>Fikrni yuborish</button></form>
-<div id="report" hidden><section><h2>Dars xulosasi</h2><p id="summary"></p><p id="activity"></p></section>
-<section><h2>Talabalar fikri</h2><p id="coverage"></p><ul id="counts"></ul><ul id="topic-counts"></ul><small>Foizlar fikr bildirgan talabalar sonidan hisoblanadi.</small></section>
-<section><h2>Keyingi dars uchun</h2><p id="next"></p><ul id="questions"></ul></section>
-<section><h2>Talabalarning izohlari</h2><ul id="notes"></ul></section></div>
+<div id="report" hidden>
+<section><h2>Ustoz uchun dars xulosasi</h2><div class="metrics" id="metrics"></div><p id="summary"></p></section>
+<div class="report-grid">
+<section><h2>Yozma savollar</h2><p id="activity"></p><div id="question-bars"></div></section>
+<section><h2>Talabalar nimada qiynaldi?</h2><p id="coverage"></p><div id="counts"></div><small>Ulushlar fikr bildirgan talabalar soniga nisbatan ko‘rsatilgan.</small></section>
+<section><h2>Qayta ko‘riladigan mavzular</h2><ul id="topic-counts"></ul></section>
+<section><h2>Keyingi dars uchun</h2><p id="next"></p><ul id="questions"></ul></section></div>
+<section><h2>Talabalarning izohlari</h2><ul id="notes"></ul></section>
+<button type="button" onclick="window.print()">Xulosani chop etish / PDF</button></div>
 <section id="history" hidden><ul id="history-list"></ul><a href="/kirish">Hisobga kirish</a></section><a id="past" href="closed.html?history=1" hidden>O‘tgan darslar</a> <a id="start" hidden href="students.html">Yangi darsni ochish</a></main><script src="report.js"></script></body></html>

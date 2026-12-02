@@ -105,7 +105,7 @@ export function PracticeDemo() {
           <div className="practice-actions">
             <button className="button primary" type="button" onClick={() => goTo(1)}><RotateCcw size={16} aria-hidden="true" /> Javobni tahrirlash</button>
             <button className="button secondary" type="button" onClick={() => downloadLessonReport(reportText("Tayyor namuna · Fizika", "Tezlikdan masofani topish", observations, nextStep))}><Download size={16} aria-hidden="true" /> Xulosani yuklash</button>
-            <Link className="button text-button" href="/rejimlar">Rejimlarni ko‘rish <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="button text-button" href="/#laboratoriyalar">Rejimlarni ko‘rish <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </>}
       </div>

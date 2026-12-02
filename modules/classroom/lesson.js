@@ -3,6 +3,7 @@ const lesson=window.lesson=(()=>{
  const frame=el('whiteboard'), panel=el('lesson-panel'), board=el('board-view');
  let room,token,key,self,events,state={},scene={elements:[],files:{},background:'#ffffff'},pending,busy=false,rev=0,scheduled,ready=false, exiting=false, finishing=false;
  const removing=new Set();
+ let boardWrite=null;
  let selectedQuestion=null, panelSignature='', polling=false, needsRefresh=false, sceneRevision=-1;
  const openBoardOnLoad=new URLSearchParams(location.search).get('doska')==='1';
  const guest=!!new URLSearchParams(location.search).get('join');
@@ -14,12 +15,28 @@ const lesson=window.lesson=(()=>{
    return result;
  }
  async function act(data){try{await post(data)}catch(e){showToast(e.message)}}
- async function flush(){
-   if(busy||!pending)return;
-   busy=true;const sending=pending;pending=null;
-   try{const result=await post({action:'board',scene:sending,revision:rev});rev=result.revision;el('sync-state').textContent='';}
-   catch(e){el('sync-state').textContent=e.message;if(e instanceof TypeError)pending??=sending;}
-   finally{busy=false;if(pending)setTimeout(flush,350);}
+ function flush(){
+   if(boardWrite || !pending)return boardWrite;
+   busy=true;
+   const sending=pending;
+   pending=null;
+   boardWrite=(async()=>{
+     try{
+       const result=await post({action:'board',scene:sending,revision:rev});
+       rev=result.revision;
+       el('sync-state').textContent='';
+       return true;
+     }catch(error){
+       el('sync-state').textContent=error.message;
+       if(error instanceof TypeError)pending??=sending;
+       return false;
+     }finally{
+       busy=false;
+       boardWrite=null;
+       if(pending && !finishing)setTimeout(flush,350);
+     }
+   })();
+   return boardWrite;
  }
  const compact=matchMedia('(max-width:900px),(max-height:530px)');
  // Keep the iframe mounted when a rotation crosses the breakpoint.
@@ -194,9 +211,15 @@ const lesson=window.lesson=(()=>{
  async function finishLesson(){
    if(!token || finishing || !confirm('Dars barcha ishtirokchilar uchun yakunlanadi. Kerakli doskani saqladingizmi?'))return;
    finishing=true;
-   try{await post({action:'finish'});exitLesson('ended');}
+   try{
+     const transfer=boardWrite;
+     if(transfer && !(await transfer))throw Error('Doska saqlanmadi. Qayta urinib ko‘ring.');
+     if(pending && !(await flush()))throw Error('Doska saqlanmadi. Qayta urinib ko‘ring.');
+     await post({action:'finish'});
+     exitLesson('ended');
+   }
    catch(e){showToast(e.message);}
-   finally{finishing=false;}
+   finally{finishing=false;if(pending && !exiting)setTimeout(flush,350);}
  }
  el('lesson-details').onclick=()=>{
    panel.close();
@@ -303,7 +326,7 @@ const lesson=window.lesson=(()=>{
  window.addEventListener('online',()=>{if(room && !exiting)void refreshState();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden && room && !exiting)void refreshState();});
  setInterval(tick,500);
- return {get eventsConnected(){return events?.readyState===EventSource.OPEN},get teacher(){return !!token},exit:exitLesson,board:()=>scene,change(value){scene=value;pending=value;if(!scheduled)scheduled=setTimeout(()=>{scheduled=null;flush()},100);},drawState,start(id,teacher,member,student,reader){
+ return {get eventsConnected(){return events?.readyState===EventSource.OPEN},get teacher(){return !!token},exit:exitLesson,board:()=>scene,change(value){if(finishing || exiting)return;scene=value;pending=value;if(!scheduled)scheduled=setTimeout(()=>{scheduled=null;flush()},100);},drawState,start(id,teacher,member,student,reader){
    if(events)return;room=id;token=teacher;key=member;self=student;document.body.classList.add(guest?'is-student':'is-teacher');
    el('my-role').textContent=guest?'Talaba':'Ustoz';
    if(!guest)el('teacher-feed').querySelector(':scope > span').textContent='Siz · Ustoz';

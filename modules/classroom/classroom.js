@@ -108,6 +108,7 @@
   async function hostSession() {
     const info = await request('/laboratoriyalar/sinf/api/invite');
     room = info.room;
+    el('account-room-notice').hidden=info.accountOwned!==false;
     link = info.link;
     linkScope = info.scope;
     teacherCredential=info.teacher;

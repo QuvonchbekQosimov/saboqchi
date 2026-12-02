@@ -10,6 +10,7 @@ export function PracticeLab() {
   const [active, setActive] = useState("");
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [fileNotice,setFileNotice]=useState("");
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
   const [quiz, setQuiz] = useState<number>();
@@ -63,9 +64,8 @@ export function PracticeLab() {
       });
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "Havolani yaratib bo‘lmadi.");
-      const url = new URL("/", location.origin);
+      const url = new URL("/ozlashtirish", location.origin);
       url.searchParams.set("manba",data.id);
-      url.hash = "manbali-mashq";
       setSharedLink(url.href);
     } catch(error) { setError(error instanceof Error ? error.message : "Havolani yaratib bo‘lmadi."); }
     finally { setWorking(false); }
@@ -109,15 +109,21 @@ export function PracticeLab() {
             if (!file) return;
             setWorking(true);
             setError("");
+            setFileNotice("");
             try {
               if (file.size > 10_000_000) throw Error("10 MB dan kichik fayl tanlang.");
-              const value = file.name.toLowerCase().endsWith(".pdf") ? await (await import("@/shared/media/read-pdf")).readPdf(file) : await file.text();
-              setSource(value.slice(0, 24000));
+              let truncated=false;
+              const value = file.name.toLowerCase().endsWith(".pdf") ? await (await import("@/shared/media/read-pdf")).readPdf(file,()=>{truncated=true;}) : await file.text();
+              setSource(value.slice(0,24000));
+              setFileNotice(truncated || value.length>24000
+                ? "Material qisqartirildi. Mashq faqat maydonda ko‘rsatilgan matnga asoslanadi. Keyingi bo‘limni alohida yuklashingiz mumkin."
+                : "Fayl matni yuklandi.");
             } catch (error) {
               setError(error instanceof Error ? error.message : "Faylni o‘qib bo‘lmadi.");
             } finally { setWorking(false); }
           }} />
         </label>
+        <p role="status">{fileNotice}</p>
         <button className="landing-button landing-button-light" type="submit" disabled={working}>{active ? "Yangi manbani ishlatish" : "Mashqni boshlash"}</button>
         {active && <button type="button" className="landing-button" disabled={working} onClick={() => void share()}>Manba havolasini yaratish</button>}
         {sharedLink && <div className="lab-source">
@@ -130,6 +136,7 @@ export function PracticeLab() {
         </div>}
       </form>
       <div className="lab-conversation">
+        <h2>Manba bilan suhbat</h2>
         <div className="lab-messages" ref={history} role="log" aria-label="O‘zlashtirish suhbati">
           {!turns.length && <p>Manbani kiriting, keyin shu material bo‘yicha savol bering yoki mashq bajaring.</p>}
           {turns.map((turn, index) => <article key={index} data-role={turn.role}><strong>{turn.role === "user" ? "Siz" : "Saboqchi"}</strong><p>{turn.message}</p>{turn.quotes?.map((quote, i) => <blockquote key={i}>{quote}</blockquote>)}</article>)}

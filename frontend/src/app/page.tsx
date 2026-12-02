@@ -5,8 +5,8 @@ import { AccountLink } from "@/features/account/AccountLink";
 import { DefensePreview } from "@/features/marketing/DefensePreview";
 import { LessonWalkthrough } from "@/features/marketing/LessonWalkthrough";
 import { LessonBoard } from "@/features/marketing/LessonBoard";
-import { PracticeLab } from "@/features/marketing/PracticeLab";
-import { TopicLauncher } from "@/features/marketing/TopicLauncher";
+import { LegacyPracticeLink } from "@/features/marketing/LegacyPracticeLink";
+import { laboratoryHref } from "@/shared/laboratories";
 import "@fontsource-variable/outfit";
 import "./studio.css";
 
@@ -55,7 +55,7 @@ export default function Home() {
             <a href="#elonlar">Dars e’lonlari</a>
             <AccountLink current="/" />
           </nav>
-          <a className="landing-button landing-button-light" href="#topic">Mashg‘ulot boshlash <ArrowUpRight size={17} aria-hidden="true" /></a>
+          <a className="landing-button landing-button-light" href="#laboratoriyalar">Mashg‘ulot boshlash <ArrowUpRight size={17} aria-hidden="true" /></a>
         </div>
       </header>
 
@@ -67,14 +67,19 @@ export default function Home() {
                 <img src="/dizayn/oquvchi-ustoz-kobalt.webp" width="1659" height="948"
                   fetchPriority="high" alt="O‘quvchi → Ustoz. Ikkalasi ham siz." />
               </h1>
-              <p>Avval AI ustoz bilan mavzuni o‘rganing. Keyin uni AI o‘quvchilar va taklif qilgan do‘stlaringizga o‘z so‘zingiz bilan tushuntiring.</p>
+              <p>Talabalaringizga jonli dars o‘ting, ilmiy ishingizni himoya qiling yoki manba asosida mustaqil mashq qiling.</p>
+
               <div className="landing-hero-actions">
                 <a className="landing-button landing-button-light" href="#namoyish">Namunani sinash <ArrowRight size={19} aria-hidden="true" /></a>
                 <a className="section-next-link" href="#goya">Saboqchi g‘oyasi <ArrowDown size={18} aria-hidden="true" /></a>
               </div>
             </div>
             <div className="hero-launch">
-              <TopicLauncher />
+              <nav className="landing-task-links" aria-label="Mashg‘ulot turini tanlash">
+                <a className="landing-button landing-button-light" href={laboratoryHref("teach")}>Jonli dars o‘tish</a>
+                <a className="landing-button landing-button-light" href={laboratoryHref("defend")}>Himoya qilish</a>
+                <a className="landing-button landing-button-light" href={laboratoryHref("learn")}>Mashq bajarish</a>
+              </nav>
             </div>
           </div>
         </section>
@@ -82,12 +87,11 @@ export default function Home() {
         <section className="landing-width lab-section" id="laboratoriyalar" aria-labelledby="lab-title">
           <h2 id="lab-title">Saboqchi laboratoriyalari</h2>
           <div className="lab-cards">
-            <article><MessageCircle aria-hidden="true" /><h3>Jonli dars</h3><p>Talabalarni taklif qiling. Doska, kamera, mikrofon va savol navbatidan foydalaning.</p><a className="landing-button landing-button-light" href="/laboratoriyalar/sinf/students.html">Sinfni ochish</a></article>
-            <article><GraduationCap aria-hidden="true" /><h3>Ilmiy himoya</h3><p>Himoyachi sifatida taqdimotingizni boshlang. Ustoz-hakamni taklif qiling, savollarga javob bering va bahoni oling.</p><a className="landing-button landing-button-light" href="/laboratoriyalar/himoya/">Himoyani ochish</a></article>
-            <article><BookOpen aria-hidden="true" /><h3>O‘zlashtirish</h3><p>Matn yoki PDF asosida savol bering va javoblarni manba bilan solishtiring.</p><a className="landing-button landing-button-light" href="#manbali-mashq">Mashqni ochish</a></article>
+            <article><MessageCircle aria-hidden="true" /><h3>Jonli dars</h3><p>Talabalarni taklif qiling. Doska, kamera, mikrofon va savol navbatidan foydalaning.</p><a className="landing-button landing-button-light" href={laboratoryHref("teach")}>Sinfni ochish</a></article>
+            <article><GraduationCap aria-hidden="true" /><h3>Ilmiy himoya</h3><p>Himoyachi sifatida taqdimotingizni boshlang. Ustoz-hakamni taklif qiling, savollarga javob bering va bahoni oling.</p><a className="landing-button landing-button-light" href={laboratoryHref("defend")}>Himoyani ochish</a></article>
+            <article><BookOpen aria-hidden="true" /><h3>O‘zlashtirish</h3><p>Matn yoki PDF asosida savol bering va javoblarni manba bilan solishtiring.</p><a className="landing-button landing-button-light" href={laboratoryHref("learn")}>Mashqni ochish</a></article>
           </div>
-          <h3 className="lab-practice-title" id="manbali-mashq">Manba bilan o‘zlashtirish</h3>
-          <PracticeLab />
+          <LegacyPracticeLink />
         </section>
 
         <LessonBoard />
@@ -146,7 +150,7 @@ export default function Home() {
               <GraduationCap className="showcase-icon" size={26} aria-hidden="true" />
               <h2 id="defense-title">Himoyaga savol-javob bilan tayyorlaning.</h2>
               <p>Loyiha yoki dissertatsiyangizni qisqacha taqdim eting. AI o‘qituvchi tanlagan usulingizni so‘raydi, taklif qilingan ustoz esa javobingizga qarab qo‘shimcha savol berishi mumkin.</p>
-              <a className="landing-text-link" href="/rejimlar/defend">Himoya rejimiga o‘tish <ArrowUpRight size={18} aria-hidden="true" /></a>
+              <a className="landing-text-link" href={laboratoryHref("defend")}>Himoya rejimiga o‘tish <ArrowUpRight size={18} aria-hidden="true" /></a>
             </div>
             <DefensePreview className="landing-defense-card" />
           </div>
@@ -175,13 +179,13 @@ export default function Home() {
                 <BookOpen size={26} aria-hidden="true" />
                 <h3>Mavzuni o‘rganish va tushuntirish</h3>
                 <p>AI ustoz bilan mavzuni o‘rganing, so‘ng o‘z so‘zingiz bilan tushuntirib ko‘ring.</p>
-                <a className="landing-button landing-button-primary" href="#topic">Darsni boshlash <ArrowUpRight size={18} aria-hidden="true" /></a>
+                <a className="landing-button landing-button-primary" href={laboratoryHref("learn")}>Mashqni ochish <ArrowUpRight size={18} aria-hidden="true" /></a>
               </div>
               <div className="start-card">
                 <GraduationCap size={28} aria-hidden="true" />
                 <h3>Himoyaga tayyorlanish</h3>
                 <p>Ishingizning mavzusini kiriting yoki material asosida savol-javobga tayyorlaning.</p>
-                <Link className="landing-button landing-button-light" href="/rejimlar/defend">Himoya rejimini ochish <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <a className="landing-button landing-button-light" href={laboratoryHref("defend")}>Himoya rejimini ochish <ArrowUpRight size={18} aria-hidden="true" /></a>
               </div>
             </div>
             <Link className="landing-text-link landing-pricing-link" href="/tariflar">
@@ -198,7 +202,7 @@ export default function Home() {
             <Link href="/qollanma">Qo‘llanma</Link>
             <Link href="/namuna">Tayyor mashqni sinash</Link>
             <Link href="/tariflar">Tariflar</Link>
-            <Link href="/ish-xonasi">Ish xonasi <ArrowUpRight size={15} aria-hidden="true" /></Link>
+            <Link href="#laboratoriyalar">Laboratoriyalar <ArrowUpRight size={15} aria-hidden="true" /></Link>
             <a className="section-next-link" href="#sahifa-boshi">Boshiga qaytish <ArrowUp size={16} aria-hidden="true" /></a>
           </nav>
         </div>

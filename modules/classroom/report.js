@@ -46,21 +46,50 @@
       const item=document.createElement('li');item.textContent=line;return item;
     }));
   }
+  function bars(id, rows, total) {
+    el(id).replaceChildren(...rows.map(([label,count])=>{
+      const row=document.createElement('div');
+      row.className='bar-row';
+      const caption=document.createElement('span');
+      caption.textContent=label+' · '+count+' ta ('+Math.round(100*count/total)+'%)';
+      const bar=document.createElement('progress');
+      bar.max=total;bar.value=count;bar.setAttribute('aria-label',label);
+      row.append(caption,bar);
+      return row;
+    }));
+  }
   function render(data) {
     const {activity,eligible,received,average,counts,notes,topics=[]}=data;
     if(activity.title)el('title').textContent=activity.title;
-    list('topic-counts',topics.map(row=>row.topic+' — '+row.count+' ta qiyinchilik bildirildi'));
+    const questionTotal=activity.answered+activity.dismissed+activity.pending.length;
+    const minutes=Math.max(0,Math.round((activity.ended-activity.started)/60000));
+    const metrics=[['Dars davomiyligi',minutes===0?'1 daq.dan kam':minutes+' daq.'],
+      activity.participants==null?['Fikr bildira olgan talabalar',eligible]:['Qo‘shilgan talabalar',activity.participants],['Yozma savollar',questionTotal],
+      ['Tushunish bahosi',received?average.toLocaleString('uz',{maximumFractionDigits:1})+' / 5':'Hali baho yo‘q']];
+    el('metrics').replaceChildren(...metrics.map(([label,value])=>{
+      const card=document.createElement('div'),number=document.createElement('strong');
+      card.className='metric';number.textContent=value;card.append(number,label);return card;
+    }));
+    const ranked=topics.filter(row=>row.count>0).sort((a,b)=>b.count-a.count);
+    list('topic-counts',ranked.length?ranked.map(row=>row.topic+' — '+row.count+' ta qiyinchilik bildirildi'):
+      ['Hozircha muayyan mavzu bo‘yicha qiyinchilik bildirilmagan.']);
     const difficulties=counts.filter(row=>row.issue!=='Qiyinchilik bo‘lmadi' && row.count>0).sort((a,b)=>b.count-a.count);
     const leading=difficulties.filter(row=>row.count===difficulties[0]?.count).map(row=>row.issue).join(', ');
     el('summary').textContent=received
       ? 'Talabalarning mavzuni tushunish bo‘yicha o‘z bahosi o‘rtacha '+average.toLocaleString('uz-UZ',{maximumFractionDigits:1})+' / 5. '+
         (leading?'Eng ko‘p qiyinchilik bildirgan yo‘nalishlar: '+leading+'.':'Fikr bildirgan talabalar qiyinchilik bo‘lmaganini aytdi.')
       : 'Hozircha talabalar fikri kelmagan. Javoblar kelishi bilan xulosa yangilanadi.';
-    el('activity').textContent='Yozma savollar: '+(activity.answered+activity.dismissed+activity.pending.length)+
-      ' ta. Yozma javob berilgan: '+activity.answered+' ta. Javob yozilmay yopilgan: '+activity.dismissed+' ta. Ochiq qolgan: '+activity.pending.length+' ta.';
+    el('activity').textContent=questionTotal?'Jami '+questionTotal+' ta yozma savol.':'Darsda yozma savol kelmadi.';
+    bars('question-bars',questionTotal?[['Yozma javob berildi',activity.answered],
+      ['Javob yozilmay yopildi',activity.dismissed],['Ochiq qoldi',activity.pending.length]]:[],questionTotal);
+    if(activity.pending.length) {
+      el('summary').textContent+=' Dars yakunida '+activity.pending.length+' ta yozma savol ochiq qoldi.';
+    } else if(questionTotal && activity.answered===questionTotal) {
+      el('summary').textContent+=' Barcha yozma savollarga javob berdingiz.';
+    }
     el('coverage').textContent='Fikr bildirdi: '+received+' / '+eligible+' talaba.'+
       (eligible?' Qamrov: '+Math.round(100*received/eligible)+'%.':'');
-    list('counts',received?counts.filter(row=>row.count).map(row=>row.issue+' — '+row.count+' talaba ('+Math.round(100*row.count/received)+'%)'):[]);
+    bars('counts',counts.filter(row=>row.count).sort((a,b)=>b.count-a.count).map(row=>[row.issue,row.count]),received);
     const advice={'Tushuntirish':'Murakkab tushunchani kichik bosqichlarga ajratib, har bosqichdan so‘ng tushunganlikni tekshiring.',
       'Dars sur’ati':'Mavzular orasida to‘xtab, talabalar davom etishga tayyorligini so‘rang.',
       'Misollar':'Qiyin mavzu uchun bitta misolni talabalar bilan bosqichma-bosqich yeching.',

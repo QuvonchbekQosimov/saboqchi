@@ -125,7 +125,7 @@ function ownerRoom(owner) {
 
 async function accountOwner(req) {
   if(!integrated || !req.headers.cookie?.split(/; */).some(cookie=>cookie.startsWith('saboqchi_account=')))return null;
-  const result=await fetch(new URL('/api/auth/session',process.env.SABOQCHI_INTERNAL_BACKEND),{
+  const result=await fetch(new URL('/api/auth/session',process.env.SABOQCHI_INTERNAL_BACKEND || 'http://127.0.0.1:8051'),{
     headers:{Cookie:req.headers.cookie},signal:AbortSignal.timeout(4000)});
   if(!result.ok)throw Error('Hisob xizmatiga ulanib bo‘lmadi.');
   const {account}=await result.json();
@@ -182,7 +182,7 @@ const handler=async (req,res) => {
         if(!owner && !remoteLocal)return json(res,401,{error:'Jonli dars ochish uchun hisobingizga kiring.'});
         const {room:classroom,lesson}=ownerRoom(owner || 'local');
         const link=new URL('/laboratoriyalar/sinf/students.html?join='+classroom,process.env.SABOQCHI_INVITE_ORIGIN||ctx.origin).href;
-        return json(res,200,{room:classroom,teacher:lesson.teacher,reader:lesson.reader,scope:'local',origin:ctx.origin,link});
+        return json(res,200,{room:classroom,teacher:lesson.teacher,reader:lesson.reader,scope:'local',origin:ctx.origin,link,accountOwned:Boolean(owner)});
       }
 
       const cookies = (req.headers.cookie || '').split(/;\s*/);

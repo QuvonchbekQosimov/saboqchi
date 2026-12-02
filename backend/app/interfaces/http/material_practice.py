@@ -93,7 +93,9 @@ def store_source(database, source=None, source_id=None):
             key = uuid4().hex
             db.execute("INSERT INTO practice_sources VALUES (?, ?)", (key, source))
             return {"id": key}
-        row = db.execute("SELECT source FROM practice_sources WHERE id = ?", (source_id,)).fetchone()
+        db.execute("CREATE TABLE IF NOT EXISTS archived_lessons(id TEXT PRIMARY KEY)")
+        row = db.execute("""SELECT source FROM practice_sources WHERE id = ?
+                          AND id NOT IN (SELECT id FROM archived_lessons)""", (source_id,)).fetchone()
         if not row:
             raise RequestError("Manba havolasi topilmadi.", 404)
         return {"source": row[0]}

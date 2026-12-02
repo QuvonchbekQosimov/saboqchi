@@ -57,8 +57,9 @@ export function AccountScreen() {
             <div><dt>Ism</dt><dd>{account.name}</dd></div>
             <div><dt>Email manzil</dt><dd>{account.email}</dd></div>
           </dl>
+          <a className="button secondary" href="/laboratoriyalar/sinf/closed.html?history=1">O‘tgan darslar</a>
           <div className={styles.profileActions}>
-            <Link className={styles.primary} href="/ish-xonasi">Ish xonasiga o‘tish <ArrowUpRight size={17} aria-hidden="true" /></Link>
+            <Link className={styles.primary} href="/#laboratoriyalar">Laboratoriyani tanlash <ArrowUpRight size={17} aria-hidden="true" /></Link>
             <button type="button" className={styles.secondary} disabled={signingOut} onClick={logout}>
               {signingOut ? "Chiqilmoqda…" : "Hisobdan chiqish"}
             </button>

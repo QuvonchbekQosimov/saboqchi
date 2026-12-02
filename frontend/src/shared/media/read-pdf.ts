@@ -1,4 +1,4 @@
-export async function readPdf(file: File) {
+export async function readPdf(file: File, onTruncated?: () => void) {
   if (file.size > 10_000_000) throw new Error("10 MB dan kichik PDF tanlang.");
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
@@ -7,7 +7,8 @@ export async function readPdf(file: File) {
     const document = await task.promise;
     const pages = [];
     let length = 0;
-    for (let page = 1; page <= Math.min(document.numPages, 25) && length < 22_000; page++) {
+    let page = 1;
+    for (; page <= Math.min(document.numPages, 25) && length < 22_000; page++) {
       const text = (await (await document.getPage(page)).getTextContent()).items
         .map((item) => "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "").join("").trim();
       if (text) {
@@ -17,7 +18,9 @@ export async function readPdf(file: File) {
       }
     }
     if (!pages.length) throw new Error("PDFda o‘qiladigan matn topilmadi. Kerakli parchani qo‘lda kiriting.");
-    return pages.join("\n\n").slice(0, 23_000);
+    const text=pages.join("\n\n");
+    if(page<=document.numPages || text.length>23_000) onTruncated?.();
+    return text.slice(0, 23_000);
   } finally {
     await task.destroy();
   }

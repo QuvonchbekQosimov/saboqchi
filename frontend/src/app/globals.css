@@ -300,7 +300,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .nav-bottom .button { padding: 4px 6px; }
   .workspace:not([data-panel=board]) > .board-panel, .workspace:not([data-panel=chat]) > .chat-panel { display: none; }
   .panel-header { height: 49px; flex-basis: 49px; padding-inline: 10px; }
-  .board-empty { transform: translate(-50%, -36%); }
+  .workspace:has(> .board-panel):not([data-panel=chat]){height:auto;min-height:calc(100dvh - 56px);grid-template-rows:auto auto auto}
+  .workspace[data-modes-closed=true]:not([data-panel=chat]){grid-template-rows:auto 0 auto}
+  .workspace > .board-panel .board-surface{min-height:340px}
+  .board-empty { inset: auto 0 30px; transform: none; margin-inline:auto; }
+  .board-empty .board-illustration{display:none}
+  .workspace .learner-list[data-count="4"] {grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+
   .language { display: none; }
   .examples button { font-size: 14px; }
 }

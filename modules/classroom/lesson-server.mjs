@@ -117,7 +117,8 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
     }
     if(d.action==='finish' && host){
       const pending=[...questions.values()].filter(q=>q.text && q.status==='pending').map(q=>q.text);
-      try { saveReport({started,ended:Date.now(),title,topics,answered,dismissed,pending}); }
+      try { saveReport({started,ended:Date.now(),title,topics,answered,dismissed,pending,
+        participants:new Set([...students.values()].map(student=>student.id).concat([...removedStudents])).size}); }
       catch { return json(res,503,{error:'Hisobot saqlanmadi. Dars ochiq, qayta urinib ko‘ring.'}); }
       closed=true;
       for(const client of clients.keys()){send(client,'dismiss','ended');client.end();}

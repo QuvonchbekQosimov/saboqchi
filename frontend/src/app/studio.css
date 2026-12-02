@@ -302,3 +302,11 @@
 .lesson-board article{overflow-wrap:anywhere}
 .lesson-board article form button{cursor:pointer;padding:.6rem}
 #room-messages{overflow-wrap:anywhere}
+
+.landing-task-links{display:flex;gap:8px;flex-wrap:wrap;margin-block:12px}
+.landing-task-links .landing-button{min-height:44px}
+.landing .lesson-fallback{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){
+  .landing-header nav{justify-content:flex-start;gap:0 14px}
+  .landing-header nav a[href="#jarayon"],.landing-header nav a[href="#himoya"]{display:none}
+}

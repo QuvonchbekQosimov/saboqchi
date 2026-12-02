@@ -1,0 +1,24 @@
+.practice-desk { min-height:100svh; padding:20px max(5vw,calc((100% - 1200px)/2)) 48px; background:#f4f3ed; color:#20372f; font-family:system-ui,sans-serif }
+.practice-desk nav,.practice-desk nav a,.practice-desk .lab-actions { display:flex; align-items:center; gap:10px }
+.practice-desk nav { justify-content:space-between; border-bottom:1px solid #cdd6cc; padding-bottom:14px }
+.practice-desk nav img { max-width:150px; max-height:46px }
+.practice-desk nav a {color:inherit}
+.practice-desk header { padding:clamp(20px,4vw,52px) 0 24px }
+.practice-desk h1 { font-size:clamp(38px,6vw,70px); letter-spacing:-.05em; line-height:1.08; margin:8px 0 }
+.practice-desk header p {max-width:58ch}
+.practice-desk .lab-practice { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-items:start; gap:20px }
+.practice-desk .lab-source,.practice-desk .lab-conversation { display:grid; gap:12px; min-width:0; border:1px solid #cdd6cc; border-radius:20px; padding:clamp(18px,3vw,32px); background:white }
+.practice-desk .lab-conversation {border-top:4px solid #386753}
+.practice-desk h2 { margin:0; font-size:24px }
+.practice-desk label {font-weight:650}.practice-desk .lab-source>label:first-child {font-size:22px}
+.practice-desk :is(input,textarea) {display:block;width:100%;min-width:0;margin:6px 0;padding:10px;border-radius:9px;background:#fafbf7;border:1px solid #a6b9ac;font:inherit;color:inherit;box-sizing:border-box}
+.practice-desk textarea {resize:vertical}
+.practice-desk button {background:#254f40;color:white;padding:10px 16px;border:0;border-radius:9px;cursor:pointer;font:inherit}
+.practice-desk button:disabled {opacity:.5;cursor:default}
+.practice-desk .lab-actions {flex-wrap:wrap;margin-top:12px}
+.practice-desk .lab-messages {min-height:180px;max-height:42svh;overflow:auto;background:#f4f6f1;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+.practice-desk .lab-messages article {margin:0 0 12px;padding:12px;background:white;border-radius:10px}
+.practice-desk article[data-role=user] {background:#deebe0}
+.practice-desk blockquote {margin:8px 0;padding-left:12px;border-left:3px solid #729783}
+.practice-desk .lab-error {color:#9a3023}.practice-desk p:empty{display:none}
+@media(max-width:760px){.practice-desk .lab-practice{grid-template-columns:minmax(0,1fr)}}

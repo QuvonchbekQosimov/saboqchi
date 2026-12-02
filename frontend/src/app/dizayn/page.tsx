@@ -27,7 +27,7 @@ export default function Gallery() {
     <section className="hero-proof" aria-label="Tanlangan dizayn namunasi">
       <img src={asset("fon",background)} alt={backgrounds[background]} className="proof-image"/>
       <div className="proof-copy"><div className="proof-brand"><img src={asset("logo",logo)} alt=""/>Saboqchi</div>
-      <h2>Tushunish uchun tushuntiring.</h2><p>Mavzuni AI bilan o‘rganing va doskada o‘z so‘zingiz bilan tushuntiring.</p><Link href="/ish-xonasi">Mashg‘ulotni boshlash →</Link></div>
+      <h2>Tushunish uchun tushuntiring.</h2><p>Mavzuni AI bilan o‘rganing va doskada o‘z so‘zingiz bilan tushuntiring.</p><Link href="/#laboratoriyalar">Mashg‘ulotni boshlash →</Link></div>
     </section>
     <p aria-live="polite" className="proof-caption">{logo+1}. {logos[logo][0]} × {background+1}. {backgrounds[background]} <a href={asset("logo",logo)} download>SVG yuklash</a> <a href={asset("fon",background)} download>Fon yuklash</a></p>
     <section id="logos"><h2>Logotiplar</h2><div className="swatches">

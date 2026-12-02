@@ -430,7 +430,7 @@ body:has(#join-dialog[open]) main{visibility:hidden}
 </script>
 <!-- END: JavaScript Logic -->
 <dialog class="invite-dialog" id="invite-dialog" aria-labelledby="invite-title">
-<a href="closed.html?history=1">O‘tgan darslar</a><h2 id="invite-title">Talaba taklif qilish</h2><label for="invite-link">Sinf havolasi</label><input id="invite-link" readonly>
+<a href="closed.html?history=1">O‘tgan darslar</a><p id="account-room-notice" hidden>Shaxsiy sinf va hisobotlar tarixi uchun <a href="/kirish">hisobingizga kiring</a>.</p><h2 id="invite-title">Talaba taklif qilish</h2><label for="invite-link">Sinf havolasi</label><input id="invite-link" readonly>
 <div id="lan-invite-box" hidden style="margin-top:10px"><label for="lan-invite-link">Mahalliy tarmoq (Wi-Fi) havolasi</label><input id="lan-invite-link" readonly></div>
 <p id="invite-status" role="status">Sinf havolasini talabaga yuboring.</p>
 <a id="try-invite" target="_blank" rel="noopener" hidden>Talaba sifatida sinab ko‘rish ↗</a><footer><button type="button" class="secondary" id="dismiss-invite">Yopish</button><button type="button" id="copy-invite">Nusxalash</button></footer></dialog>
