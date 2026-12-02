@@ -80,10 +80,11 @@
       const row=document.createElement('div');
       row.className='bar-row';
       const caption=document.createElement('span');
-      caption.textContent=label+' · '+count+' ta ('+Math.round(100*count/total)+'%)';
+      const percent=total?Math.round(100*count/total):0;
+      caption.textContent=label+' · '+count+' ta ('+percent+'%)';
       const track=document.createElement('div'),fill=document.createElement('i');
       track.className='bar-track';fill.className='bar-fill';
-      fill.style.setProperty('--size',(100*count/total)+'%');
+      fill.style.setProperty('--size',(total?100*count/total:0)+'%');
       track.setAttribute('aria-hidden','true');track.append(fill);
       row.append(caption,track);
       return row;
@@ -115,6 +116,133 @@
       column.append(percentage,track,score,quantity);chart.append(column);
     });
   }
+  const pupilNames={malika:'Malika',nodira:'Nodira',sherbek:'Sherbek',aziz:'Aziz'};
+  const serviceLabels={transcription:'Ovozni matnga aylantirish',voice:'Gemini ovozi',text:'Gemini matni'};
+  const timelineLabels={teacher:'Ustoz',reply:'AI javobi',service:'Xizmat holati',lesson:'Dars hodisasi'};
+  const durationLabel=ms=>{
+    const total=Math.max(0,Math.floor(ms/1000));
+    return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');
+  };
+  let latestAnalytics;
+  function timeline(activity,events) {
+    const start=activity.started;
+    if(!Number.isFinite(start))return;
+    const toRow=item=>{
+      if(!Number.isFinite(item.at) || item.at<start)return;
+      if(item.source==='teacher')return {at:item.at,kind:'teacher',text:item.text};
+      if(item.source==='ai')return {at:item.at,kind:'reply',text:[pupilNames[item.student],item.text].filter(Boolean).join(' · ')};
+      if(item.source==='ai-service')return {at:item.at,kind:'service',text:(serviceLabels[item.issue]||'Gemini')+' · vaqtincha cheklangan'};
+      if(item.source==='ai-delivery-issue')return {at:item.at,kind:'service',text:(pupilNames[item.student]||'AI talaba')+' ovozi javob paytida uzildi'};
+      if(item.source==='lesson')return {at:item.at,kind:'lesson',text:item.text};
+    };
+    const rows=[...(activity.timeline||[]),...events].map(toRow).filter(Boolean).sort((a,b)=>a.at-b.at);
+    if(!rows.length)return;
+    const elapsed=Math.max(1000,(activity.ended||0)-start,rows.at(-1).at-start+1);
+    const slots=Math.min(10,Math.max(3,Math.ceil(elapsed/45000)));
+    const width=Math.ceil(elapsed/slots);
+    const groups=Array.from({length:slots},()=>[]);
+    for(const row of rows)groups[Math.min(slots-1,Math.floor((row.at-start)/width))].push(row);
+    const peak=Math.max(1,...groups.map(group=>group.length));
+    const chart=el('timeline-chart');
+    chart.style.setProperty('--slots',String(slots));
+    el('timeline-caption').textContent=(events.length>=180?'Oxirgi qaydlar · ':'')+rows.length+' ta hodisa. Tafsilotlar uchun ustunni tanlang.';
+    const timeRange=index=>durationLabel(index*width)+' – '+durationLabel(Math.min((index+1)*width,elapsed));
+    function select(index){
+      for(const [i,button] of [...chart.children].entries())button.setAttribute('aria-pressed',String(i===index));
+      el('timeline-detail-title').textContent=timeRange(index)+' · '+groups[index].length+' ta hodisa';
+      list('timeline-detail-list',groups[index].length?groups[index].slice(0,10).map(row=>
+        durationLabel(row.at-start)+' · '+timelineLabels[row.kind]+' · '+row.text):
+        ['Bu vaqt oralig‘ida hodisa qayd etilmagan.']);
+      if(groups[index].length>10){
+        const item=document.createElement('li');item.textContent='Yana '+(groups[index].length-10)+' ta hodisa.';
+        el('timeline-detail-list').append(item);
+      }
+    }
+    chart.replaceChildren(...groups.map((group,index)=>{
+      const button=document.createElement('button'),stack=document.createElement('div'),label=document.createElement('span');
+      button.type='button';button.className='timeline-cell';
+      button.setAttribute('aria-label',timeRange(index)+', '+group.length+' ta hodisa');
+      stack.className='timeline-stack';stack.setAttribute('aria-hidden','true');
+      for(const kind of ['teacher','reply','service']){
+        const count=group.filter(row=>row.kind===kind || kind==='teacher' && row.kind==='lesson').length;
+        if(!count)continue;
+        const fill=document.createElement('span');fill.className='series-'+kind;
+        fill.style.setProperty('--size',(100*count/peak)+'%');stack.append(fill);
+      }
+      label.className='timeline-label';label.textContent=durationLabel(index*width);
+      button.append(stack,label);button.onclick=()=>select(index);
+      button.onkeydown=event=>{
+        const move=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0;
+        if(!move)return;
+        event.preventDefault();const next=(index+move+slots)%slots;
+        chart.children[next].focus();select(next);
+      };
+      return button;
+    }));
+    select(groups.findIndex(group=>group.length));
+    el('lesson-timeline').hidden=false;
+  }
+
+  function topicBars(totals,played){
+    const heard=new Map(played);
+    const peak=Math.max(1,...totals.map(([,total])=>total));
+    el('ai-review-bars').replaceChildren(...totals.map(([topic,total])=>{
+      const row=document.createElement('div'),label=document.createElement('strong'),caption=document.createElement('small'),track=document.createElement('div');
+      const done=heard.get(topic)||0;
+      row.className='topic-chart-row';label.textContent=topic||'Mavzu kiritilmagan';
+      caption.textContent=total+' ta tayyorlangan · '+done+' ta oxirigacha ijro etilgan';
+      track.className='topic-track';track.setAttribute('aria-hidden','true');
+      for(const [name,value] of [['reply',total],['heard',done]]){
+        const segment=document.createElement('span');segment.className='series-'+name;
+        segment.style.setProperty('--size',(100*value/peak)+'%');track.append(segment);
+      }
+      row.append(label,track,caption);return row;
+    }));
+  }
+
+  function voiceService(events,performance) {
+    const replies=events.filter(event=>event.source==='ai');
+    const timed=replies.filter(event=>Number.isFinite(event.firstAudioMs)&&event.firstAudioMs>=0);
+    const voice=performance?.firstAudio || timed.map(event=>[event.firstAudioMs,1]);
+    const microphone=performance?.transcription || timed.filter(event=>event.transcriptionMs>0).map(event=>[event.transcriptionMs,1]);
+    const notices=new Map(performance?.serviceIssues);
+    if(!performance)for(const item of events)if(item.source==='ai-service')notices.set(item.issue,(notices.get(item.issue)||0)+1);
+    const count=histogram=>[...histogram].reduce((sum,[,quantity])=>sum+quantity,0);
+    const voiced=count(voice),limited=count(notices);
+    const text=performance?.textReplies ?? replies.filter(event=>event.textOnly).length;
+    const interrupted=performance?.interruptedReplies ?? events.filter(event=>event.source==='ai-delivery-issue').length;
+    if(!voiced && !limited && !text && !interrupted)return;
+    const median=histogram=>{
+      const sorted=histogram.slice().sort(([a],[b])=>a-b);
+      const size=count(sorted);
+      const left=Math.floor((size-1)/2),right=Math.floor(size/2);
+      let total=0,low;
+      for(const [ms,quantity] of sorted){
+        total+=quantity;
+        if(total>left)low ??= ms;
+        if(total>right)return (low+ms)/2;
+      }
+      return 0;
+    };
+    const seconds=ms=>(ms/1000).toLocaleString('uz-UZ',{minimumFractionDigits:1,maximumFractionDigits:performance?1:2})+' son.';
+    const stats=[];
+    if(microphone.length)stats.push(['Transkripsiya medianasi',seconds(median(microphone))]);
+    if(voiced)stats.push(['Birinchi audio medianasi',seconds(median(voice))]);
+    stats.push(['Matnli javoblar',text],['Limit holatlari',limited],['Uzilgan ovozli javoblar',interrupted]);
+    el('ai-latency-stats').replaceChildren(...stats.map(([label,value])=>{
+      const card=document.createElement('div'),term=document.createElement('dt'),number=document.createElement('dd');
+      term.textContent=label;number.textContent=value;
+      card.append(term,number);return card;
+    }));
+    el('ai-service-caption').textContent=voiced?voiced+' ta ovozli javob o‘lchandi. Vaqtlar serverdagi bosqichlardan olingan.':'Ovoz vaqti bo‘yicha o‘lchov mavjud emas.';
+    el('ai-service-counts').textContent=[...notices].map(([scope,quantity])=>(serviceLabels[scope]||'Gemini')+' · '+quantity+' ta').join(' / ');
+    const fast=count(voice.filter(([ms])=>ms<1500));
+    const delayed=count(voice.filter(([ms])=>ms>=3000));
+    bars('voice-speed-bars',[['1,5 soniyadan kam',fast],['1,5–3 soniya',voiced-fast-delayed],['3 soniya va undan ko‘p',delayed]],voiced);
+    el('voice-speed').hidden=!voiced;
+    el('ai-service-report').hidden=false;
+  }
+
   let previousReport;
   function render(data) {
     const signature=JSON.stringify(data);
@@ -123,6 +251,46 @@
     drawFeedback(data);
     const {activity,eligible,received,average,counts,notes,topics=[]}=data;
     if(activity.title)el('title').textContent=activity.title;
+    const events=Array.isArray(activity.aiEvents)?activity.aiEvents:[];
+    const analyticsSignature=JSON.stringify([activity.started,activity.ended,activity.timeline,activity.aiAnswersByTopic,activity.aiHeardByTopic,activity.aiPerformance,events]);
+    const analyticsChanged=latestAnalytics!==analyticsSignature;
+    if(analyticsChanged){
+      latestAnalytics=analyticsSignature;
+      timeline(activity,events);voiceService(events,activity.aiPerformance);
+    }
+    if(Number.isFinite(activity.started)&&Number.isFinite(activity.ended)){
+      el('report-window').textContent='Sessiya davomiyligi · '+durationLabel(activity.ended-activity.started);
+      el('report-window').hidden=false;
+    }
+    if(analyticsChanged && events.some(item=>item.source==='ai' || item.source==='analysis')){
+      el('ai-review').hidden=false;
+      const answers=events.filter(item=>item.source==='ai');
+      const topics=new Map();
+      for(const item of answers){const topic=item.topic||'Mavzu kiritilmagan';topics.set(topic,(topics.get(topic)||0)+1);}
+      const totals=Array.isArray(activity.aiAnswersByTopic)?activity.aiAnswersByTopic:[...topics];
+      topicBars(totals,activity.aiHeardByTopic||[]);
+      const heard=new Set(events.filter(item=>item.source==='ai-delivered').map(item=>item.replyTo));
+      const heardCount=(activity.aiHeardByTopic||[]).reduce((sum,[,count])=>sum+count,0);
+      el('ai-heard-count').textContent=heardCount+' ta javobning ovozi ustoz brauzerida oxirigacha ijro etildi.';
+      const evidence=new Map(events.map(item=>[item.id,item]));
+      list('ai-review-events',events.filter(item=>item.source==='ai'||item.source==='analysis').slice(-20).flatMap(item=>{
+        const source=evidence.get(item.replyTo||item.evidenceId);
+        if(!source)return [];
+        const offset=Math.max(0,Math.floor((source.at-activity.started)/1000));
+        const time=Math.floor(offset/60)+':'+String(offset%60).padStart(2,'0');
+        return [time+' · '+source.text+' — '+(item.source==='ai' ? (pupilNames[item.student]||'AI talaba')+': '+(item.text||'Ovozli javob')+' · '+(heard.has(item.id)?'Eshitildi':item.textOnly?'Matnli javob':'Ovoz tasdiqlanmagan') : item.advice||item.question)];
+      }));
+      el('ai-evidence-panel').hidden=!el('ai-review-events').children.length;
+      const teaching=events.filter(item=>item.source==='analysis' && item.advice && evidence.has(item.evidenceId)).slice(-5).reverse();
+      el('ai-teaching-list').replaceChildren(...teaching.map(item=>{
+        const source=evidence.get(item.evidenceId);
+        const row=document.createElement('li'),tag=document.createElement('small'),advice=document.createElement('strong'),quote=document.createElement('blockquote');
+        tag.textContent=[Number.isFinite(source.at)&&Number.isFinite(activity.started)?durationLabel(source.at-activity.started):'',item.topic].filter(Boolean).join(' · ');
+        advice.textContent=item.advice;quote.textContent=source.text;
+        row.append(tag,advice,quote);return row;
+      }));
+      el('ai-teaching-panel').hidden=!teaching.length;
+    }
     const questionTotal=activity.answered+activity.dismissed+activity.pending.length;
     const seconds=Number.isFinite(activity.durationMs)?Math.floor(Math.max(0,activity.durationMs)/1000):null;
     const duration=seconds===null?'Vaqt yozilmagan':seconds===0 && activity.durationMs>0?'1 soniyadan kam':

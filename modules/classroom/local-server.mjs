@@ -1,3 +1,4 @@
+import { attachClassAI, createClassAI } from './ai-live.mjs';
 import { classroomMembers } from './classroom-members.mjs';
 import {createLesson} from './lesson-server.mjs';
 import {lessonReports} from './lesson-reports.mjs';
@@ -105,21 +106,35 @@ function openRoom(owner, saved) {
   const entry={room,students,roster};
   entry.lesson=createLesson(room,students,json,()=>{
     rooms.delete(room);
+    entry.ai.close();
     entry.signal.close();
-  },key=>entry.signal.remove(key),roster,saved?.state,
+  },key=>{entry.ai.revoke(key);entry.signal.remove(key);},roster,saved?.state,
   activity=>reports.save(room,entry.lesson.teacher,students,activity,owner),
-  state=>reports.checkpoint(room,owner,state));
+  state=>reports.checkpoint(room,owner,state),id=>entry.ai.removePersona(id),
+  state=>reports.checkpointAI(room,state),()=>entry.ai.topicChanged());
   entry.signal=cameraSignaling(room,students,json,entry.lesson.teacher);
+  entry.ai=createClassAI(entry);
   entry.lesson.checkpoint();
   rooms.set(room,entry);
   return entry;
 }
 
-function ownerRoom(owner) {
+const newRoomWindows=new Map();
+function reserveNewRoom(address){
+  const now=Date.now();
+  for(const [key,window] of newRoomWindows)if(window.end<=now)newRoomWindows.delete(key);
+  const counters=[['address:'+address,20],['total',180]].map(([key,limit])=>({key,limit,window:newRoomWindows.get(key)||{count:0,end:now+600000}}));
+  const retryAt=Math.max(0,...counters.filter(({window,limit})=>window.count>=limit).map(({window})=>window.end));
+  if(retryAt)throw Object.assign(new Error('Yangi xona ochish limiti to‘ldi.'),{retryAfter:Math.ceil((retryAt-now)/1000)});
+  for(const {key,window} of counters){window.count++;newRoomWindows.set(key,window);}
+}
+
+function ownerRoom(owner,address) {
   const existing=reports.byOwner(owner);
   if(existing)return openRoom(owner,existing);
   const legacy=owner==='local' && initial ? {room:initial.room,state:initial} : undefined;
   if(legacy)initial=undefined;
+  else if(address)reserveNewRoom(address);
   return openRoom(owner,legacy);
 }
 
@@ -181,9 +196,9 @@ const handler=async (req,res) => {
       if(integrated){
         const owner=await accountOwner(req);
         if(!owner && !remoteLocal)return json(res,401,{error:'Jonli dars ochish uchun hisobingizga kiring.'});
-        const {room:classroom,lesson}=ownerRoom(owner || 'local');
+        const {room:classroom,lesson}=ownerRoom(owner || 'local',ctx.forwardedFor || req.socket.remoteAddress);
         const link=new URL('/laboratoriyalar/sinf/students.html?join='+classroom,process.env.SABOQCHI_INVITE_ORIGIN||ctx.origin).href;
-        return json(res,200,{room:classroom,teacher:lesson.teacher,reader:lesson.reader,scope:'local',origin:ctx.origin,link,accountOwned:Boolean(owner)});
+        return json(res,200,{room:classroom,teacher:lesson.teacher,reader:lesson.reader,scope:process.env.SABOQCHI_INVITE_ORIGIN?'lan':'local',origin:ctx.origin,link,accountOwned:Boolean(owner)});
       }
 
       const cookies = (req.headers.cookie || '').split(/;\s*/);
@@ -211,7 +226,7 @@ const handler=async (req,res) => {
     if (url.pathname === '/favicon.ico') return res.writeHead(204).end();
     const rawPath=decodeURIComponent(url.pathname);
     const file=(rawPath==='/'||rawPath==='/index.html')?'students.html':decodeURIComponent(url.pathname.slice(1));
-    if (!['GET','HEAD'].includes(req.method) || file.includes('..') || (!/^board\/[a-zA-Z0-9_./-]+$/.test(file) && !/^(closed\.html|students\.html|classroom\.(js|css)|classroom-ui\.css|camera\.js|report\.js|lesson\.js|media\/(?:img\/)?[\w.-]+\.(mp4|png|jpg|svg))$/.test(file))) return res.writeHead(404).end();
+    if (!['GET','HEAD'].includes(req.method) || file.includes('..') || (!/^board\/[a-zA-Z0-9_./-]+$/.test(file) && !/^(closed\.html|students\.html|classroom\.(js|css)|classroom-ui\.css|camera\.js|report\.(?:js|css)|lesson\.js|ai-(?:class|capture|video)\.js|media\/(?:img\/)?[\w.-]+\.(mp4|png|jpg|svg))$/.test(file))) return res.writeHead(404).end();
     const filename=path.join(root,file);
     const {size}=await stat(filename);
     let start=0,end=size-1,status=200;
@@ -232,10 +247,16 @@ const handler=async (req,res) => {
   } catch(error) {
     if(res.headersSent)return res.destroy();
     if(error.code==='ENOENT')return res.writeHead(404).end();
+    if(error.retryAfter){res.setHeader('Retry-After',String(error.retryAfter));return json(res,429,{error:error.message});}
     return json(res,503,{error:'Sinf ma’lumotini o‘qish yoki saqlashda xatolik. Qayta urinib ko‘ring.'});
   }
 }; 
 let tlsAddress=lanAddress() || '127.0.0.1';
 const secureServer=(publicURL||integrated)?null:https.createServer(classroomTLS(root,tlsAddress),handler);
+const localServer=http.createServer(handler);
+const findOpenRoom=room=>rooms.get(room);
+const requestOrigin=req=>resolveRequestContext(req).origin;
+attachClassAI(localServer,findOpenRoom,requestOrigin);
+if(secureServer)attachClassAI(secureServer,findOpenRoom,requestOrigin);
 secureServer?.listen(tlsPort,'0.0.0.0');
-http.createServer(handler).listen(port,bind,()=>console.log('Sinf: http://127.0.0.1:'+port+'/students.html'));
+localServer.listen(port,bind,()=>console.log('Sinf: http://127.0.0.1:'+port+'/students.html'));

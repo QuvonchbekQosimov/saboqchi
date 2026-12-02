@@ -60,22 +60,36 @@ main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-temp
 #status:not(:empty){margin-top:14px;color:var(--theme-muted)}
 .report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-block-start:18px}
 @media print{.report-header,.report-actions{display:none!important}}
-</style></head><body class="report-page lab-app"><header class="report-header"><nav aria-label="Saboqchi"><div class="lab-identity"><a class="lab-brand" href="/"><img src="/dizayn/saboqchi-logo.webp" width="29" height="29" alt="">Saboqchi</a><a class="lab-back" href="/#laboratoriyalar"><span aria-hidden="true">←</span> Laboratoriyalar</a></div><a class="lab-back" id="account-link" href="/hisob" hidden>Hisobim</a></nav></header><main><h1 id="title">Dars yakunlandi</h1><p id="status" role="status"></p>
+</style><link rel="stylesheet" href="report.css"></head><body class="report-page lab-app"><header class="report-header"><nav aria-label="Saboqchi"><div class="lab-identity"><a class="lab-brand" href="/"><img src="/dizayn/saboqchi-logo.webp" width="29" height="29" alt="">Saboqchi</a><a class="lab-back" href="/#laboratoriyalar"><span aria-hidden="true">←</span> Laboratoriyalar</a></div><a class="lab-back" id="account-link" href="/hisob" hidden>Hisobim</a></nav></header><main><h1 id="title">Dars yakunlandi</h1><p id="status" role="status"></p>
 <form id="survey" hidden novalidate><h2>Dars haqida fikringiz</h2><p>Ustoz javoblarni ismlarsiz ko‘radi.</p>
 <label for="rating">Mavzuni qay darajada tushundingiz?</label><select required id="rating"><option value="">Bahoni tanlang</option><option value="1">1 — tushunmadim</option><option value="2">2 — ozgina tushundim</option><option value="3">3 — qisman tushundim</option><option value="4">4 — asosan tushundim</option><option value="5">5 — to‘liq tushundim</option></select>
 <label for="issue">Darsning qaysi jihati sizga ko‘proq qiyinchilik tug‘dirdi?</label><select required id="issue"><option value="">Javobni tanlang</option></select>
 <div id="topic-field" hidden><label for="topic">Qaysi mavzu yoki bosqichda qiynaldingiz?</label><select id="topic"><option value="">Tanlanmagan</option></select></div><label for="note">Qaysi mavzu yoki misolda qiynaldingiz? Ustoz nimani yaxshilashi mumkin?</label><textarea id="note" maxlength="600" rows="3" placeholder="Ixtiyoriy izoh"></textarea><button>Fikrni yuborish</button></form>
 <div id="report" hidden>
-<section><h2>Ustoz uchun dars xulosasi</h2><div class="metrics" id="metrics"></div><p id="summary"></p></section>
+<section class="report-hero" aria-labelledby="overview-title">
+<div class="report-hero-header"><div><h2 id="overview-title">Dars xulosasi</h2><p id="report-window" hidden></p></div><button type="button" onclick="window.print()">PDF / Chop etish</button></div>
+<div class="metrics" id="metrics"></div><p id="summary"></p>
+</section>
+<section id="lesson-timeline" class="analytics-panel" aria-labelledby="timeline-title" hidden>
+<div class="analytics-heading"><div><h2 id="timeline-title">Dars vaqt chizig‘i</h2><p id="timeline-caption"></p></div>
+<ul class="chart-legend" aria-label="Diagrammadagi hodisalar"><li class="series-teacher">Dars va ustoz</li><li class="series-reply">AI javobi</li><li class="series-service">Xizmat holati</li></ul></div>
+<div id="timeline-chart" class="timeline-chart" aria-label="Vaqt oralig‘ini tanlang"></div>
+<div class="timeline-detail"><h3 id="timeline-detail-title"></h3><ol id="timeline-detail-list"></ol></div>
+</section>
 <div class="report-grid">
 <section><h2>Talabalar ishtiroki</h2><div class="participation"><div id="response-ring" class="ring" aria-hidden="true"><strong id="response-percent"></strong></div><p id="response-caption"></p></div></section>
 <section><h2>Tushunish baholari</h2><p id="rating-caption"></p><div id="rating-chart" class="histogram"></div></section>
+<section id="ai-review" hidden><h2>AI javoblari mavzular bo‘yicha</h2><p id="ai-heard-count"></p>
+<ul class="chart-legend" aria-label="Javob holatlari"><li class="series-reply">Tayyorlangan</li><li class="series-heard">Oxirigacha ijro etilgan</li></ul>
+<div id="ai-review-bars"></div></section>
+<section id="ai-service-report" aria-labelledby="service-report-title" hidden><h2 id="service-report-title">AI ovozining ishlashi</h2><p id="ai-service-caption"></p><dl id="ai-latency-stats" class="service-stats"></dl><div id="ai-service-counts"></div><div id="voice-speed" hidden><h3>Birinchi audio kelish vaqti</h3><div id="voice-speed-bars"></div></div></section>
 <section><h2>Yozma savollar</h2><p id="activity"></p><div id="question-bars"></div></section>
 <section><h2>Talabalar nimada qiynaldi?</h2><p id="coverage"></p><div id="counts"></div><small>Ulushlar fikr bildirgan talabalar soniga nisbatan ko‘rsatilgan.</small></section>
 <section><h2>Qayta ko‘riladigan mavzular</h2><ul id="topic-counts"></ul></section>
 <section><h2>Keyingi dars uchun</h2><p id="next"></p><ul id="questions"></ul></section></div>
-<section><h2>Talabalarning izohlari</h2><ul id="notes"></ul></section>
-<button type="button" onclick="window.print()">Xulosani chop etish / PDF</button></div>
+<section id="ai-teaching-panel" hidden><h2>Qayta tushuntirishga arziydigan joylar</h2><p>AI tavsiyalari darsdagi ustoz gaplariga tayangan.</p><ol id="ai-teaching-list" class="teaching-list"></ol></section>
+<section id="ai-evidence-panel" hidden><h2>Darsdagi dalillar</h2><ol id="ai-review-events"></ol></section>
+<section><h2>Talabalarning izohlari</h2><ul id="notes"></ul></section></div>
 <section id="history" aria-label="Yakunlangan darslar" hidden><ul id="history-list"></ul></section>
 <div id="history-sign-in" class="history-sign-in" hidden><p>Shaxsiy darslar tarixini ko‘rish uchun hisobingizga kiring.</p><a class="report-action" href="/kirish?keyingi=tarix">Hisobga kirish</a></div>
 <div class="report-actions"><a id="past" href="closed.html?history=1" hidden>O‘tgan darslar</a> <a class="report-action" id="start" hidden href="students.html">Yangi darsni ochish</a></div></main><script src="report.js"></script></body></html>

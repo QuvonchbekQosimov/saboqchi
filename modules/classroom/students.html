@@ -201,7 +201,7 @@ body[data-lesson-view=board] [data-purpose=floating-dock] [data-purpose=dock-div
 <span id="class-timer">04:30</span>
 </div>
 </div>
-<button type="button" id="lesson-plan" hidden><span id="live-title"></span><span id="live-topic"></span></button></header>
+<button type="button" id="lesson-plan" hidden><span id="live-title"></span><span id="live-topic"></span></button><p id="connection-state" role="status"></p></header>
 <!-- END: Top Navigation & Status Bar -->
 <!-- BEGIN: Participants Grid Section -->
 <main class="w-full flex-1 flex items-center justify-center py-2 sm:py-3" data-purpose="participants-stage">
@@ -378,28 +378,14 @@ body[data-lesson-view=board] [data-purpose=floating-dock] [data-purpose=dock-div
 
     const studentDialog = document.getElementById('student-dialog');
     const focusMedia = document.getElementById('focus-media');
-    function setSpeaker(card) {
-      for (const tile of document.querySelectorAll('[data-student-id]')) {
-        const video = tile.querySelector('video[data-idle]');
-        const talking = tile === card && Boolean(video);
-        tile.dataset.speaking = String(talking);
-        if (video) {
-          const src = talking ? video.dataset.talking : video.dataset.idle;
-          if (video.getAttribute('src') !== src) video.setAttribute('src', src);
-        }
-      }
-    }
     function openStudentCard(card) {
       document.getElementById("remove-student").hidden=!window.lesson.teacher;
-      setSpeaker(card);
       studentDialog.dataset.studentId=card.dataset.studentId;
       const name = card.dataset.studentName;
       document.getElementById('focus-name').textContent = name;
       const feed = card.querySelector('.camera-feed');
       if (feed) {
         const copy=feed.cloneNode(true);
-        const enlarged=copy.querySelector('video[data-talking]');
-        if(enlarged)enlarged.src=enlarged.dataset.talking.replace('-tile.mp4','.mp4');
         if (feed.querySelector('video').srcObject) copy.querySelector('video').srcObject=feed.querySelector('video').srcObject;
         focusMedia.replaceChildren(copy);
       } else {
@@ -411,11 +397,12 @@ body[data-lesson-view=board] [data-purpose=floating-dock] [data-purpose=dock-div
       document.getElementById('focus-rail').append(document.getElementById('participants-grid'));
       for(const tile of document.querySelectorAll('#focus-rail [data-student-id]'))tile.hidden=tile===card;
       if(!studentDialog.open)studentDialog.showModal();
+      window.classStudentVideo?.focus(focusMedia.querySelector('.camera-feed'),card.dataset.studentId);
     }
     studentDialog.addEventListener('close', () => {
       document.querySelector('[data-purpose="participants-stage"]').append(document.getElementById('participants-grid'));
       for(const tile of document.querySelectorAll('#participants-grid [data-student-id]'))tile.hidden=false;
-      setSpeaker(null);
+      window.classStudentVideo?.focus(null);
       focusMedia.replaceChildren();
     });
     // --- Toast notification utility ---
@@ -441,11 +428,12 @@ body[data-lesson-view=board] [data-purpose=floating-dock] [data-purpose=dock-div
 <a href="closed.html?history=1">O‘tgan darslar</a><p id="account-room-notice" hidden>Shaxsiy sinf va hisobotlar tarixi uchun <a href="/kirish">hisobingizga kiring</a>.</p><h2 id="invite-title">Talaba taklif qilish</h2><label for="invite-link">Sinf havolasi</label><input id="invite-link" readonly>
 <div id="lan-invite-box" hidden style="margin-top:10px"><label for="lan-invite-link">Mahalliy tarmoq (Wi-Fi) havolasi</label><input id="lan-invite-link" readonly></div>
 <p id="invite-status" role="status">Sinf havolasini talabaga yuboring.</p>
+<p id="invite-lan-help" hidden>Telefon va kompyuter bir Wi-Fi tarmog‘ida bo‘lishi kerak. Kamera yoki mikrofon uchun telefon mahalliy HTTPS sertifikatiga ishonishi kerak. <a href="/laboratoriyalar/sinf/classroom-ca.cer" download>Sertifikatni yuklab olish</a></p>
 <a id="try-invite" target="_blank" rel="noopener" hidden>Talaba sifatida sinab ko‘rish ↗</a><footer><button type="button" class="secondary" id="dismiss-invite">Yopish</button><button type="button" id="copy-invite">Nusxalash</button></footer></dialog>
 <dialog class="invite-dialog" id="join-dialog" aria-labelledby="join-title"><form id="join-form" novalidate>
 <h2 id="join-title">Sinfga qo‘shilish</h2><label for="guest-name">Ismingiz</label><input id="guest-name" autocomplete="given-name" required maxlength="48">
 <label><input type="checkbox" id="join-camera" checked style="width:auto"> Kameramni sinfga ko‘rsatish</label><p id="join-status" role="status"></p><footer><button id="join-submit">Qo‘shilish</button></footer></form></dialog>
-<section id="board-view" hidden><div id="board-teacher"></div><iframe id="whiteboard" title="Dars doskasi" allow="clipboard-read; clipboard-write"></iframe><div class="view-actions"><button id="back-gallery">Talabalarga qaytish</button><button id="save-board">PNG saqlash</button><button type="button" id="reader-mode" hidden aria-pressed="false">Yaqinlashtirish</button><span id="sync-state" role="status"></span></div></section>
+<section id="board-view" hidden><div id="board-teacher"></div><iframe id="whiteboard" title="Dars doskasi" allow="clipboard-read; clipboard-write"></iframe><div class="view-actions"><button id="back-gallery">Talabalarga qaytish</button><button id="save-board">PNG saqlash</button><button type="button" id="reader-mode" hidden aria-pressed="false">Yaqinlashtirish</button><button type="button" id="recover-board" hidden>O‘zgarishlarimni saqlash</button><span id="sync-state" role="status"></span></div></section>
 <section id="speaker-view" hidden><div id="teacher-feed" data-student-id="teacher"><div class="teacher-off"><span>Kamera o&#8216;chiq</span><button type="button" id="teacher-camera-shortcut">Kamerani yoqish</button></div><span>O‘qituvchi</span></div><div class="view-actions"><button id="speaker-back">Talabalarga qaytish</button></div></section>
 <dialog id="lesson-panel" class="invite-dialog"><h2 id="panel-title"></h2><div id="lesson-content"></div><form id="message-form"><input id="lesson-message" maxlength="600" placeholder="Xabar yozing…" required><button>Yuborish</button></form><form id="question-form" hidden novalidate><label for="question-text">Savolingiz</label><div><input id="question-text" maxlength="600" required><button type="submit">Yuborish</button></div></form><form id="answer-form" hidden><label for="answer-text" id="answer-label">Javob</label><div><input id="answer-text" maxlength="600" required><button type="submit">Javob berish</button></div></form><p id="question-notice" role="status"></p><div id="timer-actions"><button data-command="pause">Pauza</button> <button data-command="start">Davom</button> <button data-command="reset">Qaytarish</button></div><footer><button id="lesson-details" type="button" hidden>Mavzu va bosqichlar</button><button id="finish-lesson" hidden>Darsni yakunlash</button><button id="panel-close">Yopish</button></footer></dialog>
 <dialog class="invite-dialog" id="lesson-plan-dialog" aria-labelledby="lesson-plan-title"><h2 id="lesson-plan-title"></h2><ol id="lesson-stages"></ol><p id="lesson-stages-empty" hidden>Bosqich kiritilmagan.</p><footer><button type="button" id="close-lesson-plan">Yopish</button></footer></dialog><dialog class="invite-dialog" id="details-dialog"><form id="details-form">
@@ -470,4 +458,20 @@ body[data-lesson-view=board] [data-purpose=floating-dock] [data-purpose=dock-div
 </div>
 </div>
 </button></template>
-<script src="lesson.js"></script><script src="camera.js"></script><script src="classroom.js"></script></body></html>
+<details id="ai-panel" hidden>
+<summary>AI talabalar <span id="ai-indicator"></span></summary>
+<div class="ai-controls">
+<p id="ai-status" role="status"></p><p id="ai-quota" class="ai-quota" hidden></p>
+<button id="ai-unlock" type="button" hidden>Ovozni ochish</button>
+<button id="ai-stop" type="button" hidden>Javobni to‘xtatish</button>
+<button id="ai-takeover" type="button" hidden>AI mikrofonini shu oynaga o‘tkazish</button>
+<p id="ai-transcript"></p><p id="ai-reply" aria-live="polite"></p>
+<form id="ai-form" hidden>
+<p id="ai-disclosure">Mikrofon yoqilganda ovozingiz Gemini orqali qayta ishlanadi.</p>
+<label for="ai-person">AI talaba</label><select id="ai-person"><option value="">Navbat bo‘yicha</option><option value="malika">Malika</option><option value="nodira">Nodira</option><option value="sherbek">Sherbek</option><option value="aziz">Aziz</option></select>
+<label for="ai-input">Savol</label><input id="ai-input" type="text" maxlength="1200" required autocomplete="off">
+<button type="submit">Yuborish</button>
+</form>
+</div>
+</details>
+<script src="ai-video.js"></script><script src="ai-class.js"></script><script src="lesson.js"></script><script src="camera.js"></script><script src="classroom.js"></script></body></html>

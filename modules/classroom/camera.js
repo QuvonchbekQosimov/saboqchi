@@ -1,6 +1,7 @@
 window.classCamera = (() => {
-  let iceConfig=[],iceUntil=0;
+  let iceConfig=[],iceUntil=0,iceRefresh,polling=false,wakeRequested=false;
   const removedStudents=new Set();
+  const instance=crypto.randomUUID?.();
   const streams = new Map(), outgoing = new Map(), incoming = new Map();
   const toggle = document.getElementById('camera-toggle'), note = document.getElementById('camera-note');
   function mediaMessage(error,device){
@@ -57,10 +58,11 @@ window.classCamera = (() => {
 
   async function signal(action, data={}) {
     if(!active || signalingPaused)throw Error('Kamera aloqasi to‘xtatilgan.');
+    const session=credentials;
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...credentials,action,...data}),cache:'no-store',signal:AbortSignal.any([lifecycle.signal,AbortSignal.timeout(8500)])});
+      body:JSON.stringify({...session,action,...data}),cache:'no-store',signal:AbortSignal.any([lifecycle.signal,AbortSignal.timeout(4500)])});
     if (!res.ok) {
-      if(res.status===401) credentials=null;
+      if(res.status===401 && credentials===session)credentials=null;
       if(res.status===403 || res.status===410)window.checkClassroomAccess?.();
       throw new Error('Kamera ulanishi uzildi.');
     }
@@ -83,11 +85,14 @@ window.classCamera = (() => {
   function connection(map,id,student) {
     drop(map,id);
     const pc=new RTCPeerConnection({iceServers:iceConfig,bundlePolicy:'max-bundle'});
-    const item={pc,student};
+    const item={pc,student,call:map===outgoing?crypto.randomUUID?.():undefined};
     map.set(id,item);
     pc.onconnectionstatechange=()=>{
       if(map.get(id)!==item)return;
-      if(pc.connectionState==='connected')clearTimeout(item.watchdog);
+      if(pc.connectionState==='connected'){
+        clearTimeout(item.watchdog);
+        if(map===outgoing)void updateTracks(id,item);
+      }
       if(pc.connectionState==='failed')drop(map,id);
       if(pc.connectionState==='disconnected'){
         clearTimeout(item.watchdog);
@@ -118,16 +123,22 @@ window.classCamera = (() => {
         item.senders[kind]=transceiver.sender;
       }
       item.channel=pc.createDataChannel('media-state');
-      item.channel.onopen=()=>updateTracks(id,item);
+      item.channel.onopen=()=>void updateTracks(id,item);
+      item.channel.onmessage=event=>{if(event.data==='media-state?')void updateTracks(id,item);};
       const sdp=await describe(pc,await pc.createOffer());
-      if(outgoing.get(id)?.pc===pc) await signal('send',{to:id,type:'offer',sdp});
+      if(outgoing.get(id)?.pc===pc){
+        const {delivered}=await signal('send',{to:id,type:'offer',sdp,call:item.call});
+        if(delivered===false && outgoing.get(id)===item)drop(outgoing,id);
+      }
     } catch {if(outgoing.get(id)?.pc===pc)drop(outgoing,id);}
   }
   async function handle(msg) {
     if(msg.type==='off') {drop(incoming,msg.from);return;}
     if(msg.type==='answer') {
-      const pc=outgoing.get(msg.from)?.pc;
-      if(pc?.signalingState==='have-local-offer') await pc.setRemoteDescription({type:'answer',sdp:msg.sdp});
+      const item=outgoing.get(msg.from);
+      if(item?.pc.signalingState==='have-local-offer' && (!msg.call || item.call===msg.call)){
+        await item.pc.setRemoteDescription({type:'answer',sdp:msg.sdp});
+      }
       return;
     }
     if(!active || msg.type!=='offer' || msg.student===studentId || removedStudents.has(msg.student)) return;
@@ -152,44 +163,92 @@ window.classCamera = (() => {
         resume.onclick=async()=>{const results=await Promise.allSettled([...document.querySelectorAll('audio')].map(a=>a.play()));resume.hidden=results.every(r=>r.status==='fulfilled');};
       });
     }
-    item.pc.ondatachannel=e=>{item.channel=e.channel;e.channel.onmessage=event=>{
-      try{item.enabled=JSON.parse(event.data);render();}catch{}
-    };};
+    item.pc.ondatachannel=e=>{
+      const channel=e.channel;
+      if(channel.label!=='media-state')return;
+      item.channel=channel;
+      channel.onmessage=event=>{
+        try{
+          const enabled=JSON.parse(event.data);
+          if(typeof enabled.video!=='boolean' || typeof enabled.audio!=='boolean')return;
+          item.enabled=enabled;render();
+        }catch{}
+      };
+      const requestState=()=>{if(channel.readyState==='open')channel.send('media-state?');};
+      channel.onopen=requestState;requestState();
+    };
     item.pc.ontrack=e=>{item.tracks[e.track.kind]=e.track;render();};
-    await item.pc.setRemoteDescription({type:'offer',sdp:msg.sdp});
-    const sdp=await describe(item.pc,await item.pc.createAnswer());
-    await signal('send',{to:msg.from,type:'answer',sdp});
+    try{
+      await item.pc.setRemoteDescription({type:'offer',sdp:msg.sdp});
+      const sdp=await describe(item.pc,await item.pc.createAnswer());
+      if(incoming.get(msg.from)===item)await signal('send',{to:msg.from,type:'answer',sdp,call:msg.call});
+    }catch{if(incoming.get(msg.from)===item)drop(incoming,msg.from);}
+  }
+  function refreshIce(){
+    if(Date.now()<iceUntil)return;
+    if(!iceRefresh){
+      iceRefresh=fetch(endpoint.replace('/camera?','/ice?'),{cache:'no-store',signal:AbortSignal.any([lifecycle.signal,AbortSignal.timeout(2500)])})
+        .then(async response=>{
+          if(!response.ok)throw Error('ICE sozlamasi olinmadi.');
+          iceConfig=(await response.json()).iceServers;
+          iceUntil=Date.now()+1800000;
+        }).catch(()=>{iceUntil=Date.now()+5000;}).finally(()=>{iceRefresh=null;});
+    }
+    return iceRefresh;
+  }
+  function wake(){
+    clearTimeout(timer);
+    if(polling){wakeRequested=true;return;}
+    if(active && !signalingPaused && navigator.onLine)void poll();
   }
   async function poll() {
+    if(!active || signalingPaused || polling || !navigator.onLine)return;
+    polling=true;
+    let delay=1500;
     try {
-      if(Date.now()>iceUntil){
-        const cfg=await fetch(endpoint.replace('/camera?','/ice?'),{cache:'no-store',signal:AbortSignal.any([lifecycle.signal,AbortSignal.timeout(5000)])});
-        if(cfg.ok)iceConfig=(await cfg.json()).iceServers;
-        iceUntil=Date.now()+1800000;
-      }
+      const config=refreshIce();
       if(!credentials) {
-        for(const map of [incoming,outgoing]) for(const id of map.keys())drop(map,id);
-        credentials=await signal('register',{key:identity,teacher:teacherCredential});
+        for(const map of [incoming,outgoing])for(const id of map.keys())drop(map,id);
+        credentials=await signal('register',{key:identity,teacher:teacherCredential,instance});
       }
       const {others,messages}=await signal('poll');
-      for(const map of [incoming,outgoing]) for(const id of map.keys()) if(!others.includes(id))drop(map,id);
-      if(!active)return;
-      for(const msg of messages) if(others.includes(msg.from)) await handle(msg).catch(()=>{});
-      if(active && (local || mic)) for(const id of others) if(!outgoing.has(id)) void offer(id);
-    } catch { /* The next poll reconnects after a temporary network interruption. */ }
-    if(active && !signalingPaused) timer=setTimeout(poll,local || mic || incoming.size || outgoing.size ? 650 : 1500);
+      if(!active || signalingPaused)return;
+      const peers=new Set(others);
+      for(const map of [incoming,outgoing])for(const id of map.keys())if(!peers.has(id))drop(map,id);
+      if(!iceConfig.length && (messages.length || local || mic))await config;
+      if(!active || signalingPaused)return;
+      // Each peer negotiates independently. One slow candidate gather must not delay everyone.
+      await Promise.allSettled(messages.filter(msg=>peers.has(msg.from)).map(handle));
+      if(active && (local || mic))for(const id of peers)if(!outgoing.has(id))void offer(id);
+      delay=local || mic || incoming.size || outgoing.size ? 650 : 1500;
+    }catch{
+      delay=credentials?1500:700;
+    }finally{
+      polling=false;
+      if(active && !signalingPaused && navigator.onLine){
+        timer=setTimeout(poll,wakeRequested?0:delay);
+      }
+      wakeRequested=false;
+    }
   }
 
   async function updateTracks(id,item){
-    if(!item.senders || item.channel?.readyState!=='open')return;
+    if(!item.senders || item.channel?.readyState!=='open' || outgoing.get(id)!==item)return;
+    item.trackSyncRequested=true;
+    if(item.syncingTracks)return;
+    item.syncingTracks=true;
     try{
-      const tracks={audio:mic?.getAudioTracks()[0]||null,video:local?.getVideoTracks()[0]||null};
-      await Promise.all(Object.entries(tracks).map(([kind,track])=>{
-        const sender=item.senders[kind];
-        return sender.track===track?undefined:sender.replaceTrack(track);
-      }));
-      if(item.channel.readyState==='open')item.channel.send(JSON.stringify({video:!!local,audio:!!mic}));
+      while(item.trackSyncRequested && item.channel.readyState==='open' && outgoing.get(id)===item){
+        item.trackSyncRequested=false;
+        const tracks={audio:mic?.getAudioTracks()[0]||null,video:local?.getVideoTracks()[0]||null};
+        await Promise.all(Object.entries(tracks).map(([kind,track])=>{
+          const sender=item.senders[kind];
+          return sender.track===track?undefined:sender.replaceTrack(track);
+        }));
+        if(item.channel.readyState==='open')item.channel.send(JSON.stringify({video:Boolean(tracks.video),audio:Boolean(tracks.audio)}));
+      }
     }catch{if(outgoing.get(id)===item)drop(outgoing,id);}
+    finally{item.syncingTracks=false;}
   }
   function refreshOutgoing(){
     for(const [id,item] of outgoing)void updateTracks(id,item);
@@ -222,16 +281,24 @@ window.classCamera = (() => {
       };
       streams.set(studentId,local);paint();refreshOutgoing();
       toggle.textContent='Kamerani o‘chirish';toggle.setAttribute('aria-pressed','true');
-      note.textContent='';
+      note.textContent='';wake();
     } catch(e) {
       note.textContent=mediaMessage(e,'Kamera');
       showToast(note.textContent);
     } finally {toggle.disabled=false;}
   }
   const micButton=document.getElementById('mic-toggle-btn');
+  function paintMicrophone(){
+    void window.classAI?.setMicrophone(mic);
+    refreshOutgoing();
+    document.getElementById('mic-icon-muted').classList.toggle('hidden',!!mic);
+    document.getElementById('mic-icon-active').classList.toggle('hidden',!mic);
+    micButton.setAttribute('aria-pressed',String(!!mic));
+  }
   micButton.onclick=async()=>{
     if(!active)return;
     micButton.disabled=true;
+    void window.classAI?.unlock();
     try{
       note.textContent='';
       if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}
@@ -239,11 +306,23 @@ window.classCamera = (() => {
         const capture=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
         if(!active){capture.getTracks().forEach(t=>t.stop());return;}
         mic=capture;
+        const track=capture.getAudioTracks()[0];
+        track?.addEventListener('ended',()=>{
+          if(mic!==capture)return;
+          mic=null;paintMicrophone();
+          note.textContent='Mikrofon uzildi. Mikrofonni qayta yoqing.';
+        },{once:true});
+        track?.addEventListener('mute',()=>{
+          if(mic!==capture)return;
+          note.textContent='Mikrofon signali vaqtincha uzildi.';
+          void window.classAI?.setMicrophone(null);
+        });
+        track?.addEventListener('unmute',()=>{
+          if(mic!==capture)return;
+          note.textContent='';paintMicrophone();
+        });
       }
-      refreshOutgoing();
-      document.getElementById('mic-icon-muted').classList.toggle('hidden',!!mic);
-      document.getElementById('mic-icon-active').classList.toggle('hidden',!mic);
-      micButton.setAttribute('aria-pressed',String(!!mic));
+      paintMicrophone();wake();
     }catch(error){note.textContent=mediaMessage(error,'Mikrofon');showToast(note.textContent);}
     finally{micButton.disabled=false;}
   };
@@ -269,19 +348,21 @@ window.classCamera = (() => {
     for(const [id,connection] of incoming)if(connection.student===student)drop(incoming,id);
   }
   addEventListener('pagehide',stop);
+  addEventListener('offline',()=>clearTimeout(timer));
+  addEventListener('online',wake);
   function pauseSignaling(){
     if(!active || signalingPaused)return;
     signalingPaused=true;lifecycle.abort();clearTimeout(timer);
   }
   function resumeSignaling(){
     if(!active || !signalingPaused)return;
-    signalingPaused=false;lifecycle=new AbortController();void poll();
+    signalingPaused=false;lifecycle=new AbortController();wake();
   }
   return {paint,stop,pauseSignaling,resumeSignaling,dropStudent,restoreStudent:id=>removedStudents.delete(id),start(room,key,id,wantsCamera,teacher) {
     if(active)return;
     endpoint='/laboratoriyalar/sinf/api/camera?room='+encodeURIComponent(room);
     lifecycle=new AbortController();signalingPaused=false;teacherCredential=teacher;identity=key;studentId=id||'teacher';active=true;
     document.getElementById('camera-tools').hidden=false;if(wantsCamera)void on();
-    void poll();
+    wake();
   }};
 })();

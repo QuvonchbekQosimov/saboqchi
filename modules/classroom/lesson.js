@@ -3,42 +3,80 @@ const lesson=window.lesson=(()=>{
  const frame=el('whiteboard'), panel=el('lesson-panel'), board=el('board-view');
  let room,token,key,self,events,state={},scene={elements:[],files:{},background:'#ffffff'},pending,busy=false,rev=0,scheduled,ready=false, exiting=false, finishing=false;
  const removing=new Set();
- let boardWrite=null;
- let selectedQuestion=null, panelSignature='', polling=false, needsRefresh=false, sceneRevision=-1;
+ let boardWrite=null,boardRetry=null,boardConflict=null,boardDelay=500,boardNotice='';
+ const recover=el('recover-board');
+ let selectedQuestion=null, panelSignature='', polling=false, needsRefresh=false, sceneRevision=-1, refreshTimer;
  let questionDraft=null, sendingQuestion=false;
  const openBoardOnLoad=new URLSearchParams(location.search).get('doska')==='1';
  const guest=!!new URLSearchParams(location.search).get('join');
  async function post(data){
-   const res=await fetch('/laboratoriyalar/sinf/api/lesson?room='+encodeURIComponent(room),{method:'POST',headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:JSON.stringify({...data,key})});
-   if(!res.ok){const err=await res.json();if(res.status===409 && err.scene){pending=null;scene=err.scene;rev=err.revision;frame.contentWindow?.applyBoard?.(scene);}throw Error(err.error||'Ulanishni tekshiring.');}
+   let res;
+   try{
+     res=await fetch('/laboratoriyalar/sinf/api/lesson?room='+encodeURIComponent(room),{method:'POST',headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},
+       body:JSON.stringify({...data,key}),signal:AbortSignal.timeout(data.action==='board'?20000:6000)});
+   }catch{throw Object.assign(Error('Serverga ulanib bo‘lmadi.'),{retryable:true});}
+   if(!res.ok){
+     const err=await res.json().catch(()=>({}));
+     const wait=Number(res.headers.get('Retry-After'));
+     throw Object.assign(Error(err.error||'Ulanishni tekshiring.'),{status:res.status,revision:err.revision,
+       retryable:res.status>=500 || res.status===408 || res.status===429,retryAfter:Number.isFinite(wait)?Math.max(0,wait)*1000:0});
+   }
    const result=await res.json();
    if(result?.state && data.action!=='board')applyState(result.state);
    return result;
  }
  async function act(data){try{await post(data)}catch(e){showToast(e.message)}}
+ function syncNotice(text){
+   if(text!==undefined)el('connection-state').textContent=text;
+   el('sync-state').textContent=boardNotice;
+ }
+ function boardMessage(text){boardNotice=text;syncNotice();}
+ function scheduleBoard(delay=0){
+   clearTimeout(scheduled);scheduled=null;
+   if(!navigator.onLine || boardConflict || exiting)return;
+   scheduled=setTimeout(()=>{scheduled=null;void flush();},delay);
+ }
  function flush(){
-   if(boardWrite || !pending)return boardWrite;
+   if(boardWrite)return boardWrite;
+   if((!pending && !boardRetry) || boardConflict || exiting || !navigator.onLine)return null;
+   clearTimeout(scheduled);scheduled=null;
    busy=true;
-   const sending=pending;
-   pending=null;
+   const sending=boardRetry || {scene:pending,revision:rev,writeId:crypto.randomUUID()};
+   if(!boardRetry)pending=null;
+   let retryDelay=120;
    boardWrite=(async()=>{
      try{
-       const result=await post({action:'board',scene:sending,revision:rev});
-       rev=result.revision;
-       el('sync-state').textContent='';
+       const result=await post({action:'board',...sending});
+       rev=result.revision;sceneRevision=Math.max(sceneRevision,rev);
+       boardRetry=null;boardDelay=500;boardMessage('');
        return true;
      }catch(error){
-       el('sync-state').textContent=error.message;
-       if(error instanceof TypeError)pending??=sending;
+       if(error.status===409 && Number.isInteger(error.revision)){
+         boardRetry=null;pending??=sending.scene;boardConflict={revision:error.revision,overwrite:true};
+         recover.hidden=false;
+         boardMessage('Doska boshqa oynada yangilandi. Sizning chizmangiz ushbu oynada saqlandi.');
+       }else if(error.retryable || !error.status){
+         boardRetry=sending;
+         retryDelay=Math.max(boardDelay,Math.min(error.retryAfter||0,60000));
+         boardDelay=Math.min(boardDelay*2,8000);
+         boardMessage('Chizma ushbu oynada. Aloqa tiklanganda sinfga yuboriladi.');
+       }else{
+         boardRetry=null;pending??=sending.scene;boardConflict={revision:rev,overwrite:false};
+         recover.hidden=false;boardMessage(error.message);
+       }
        return false;
      }finally{
-       busy=false;
-       boardWrite=null;
-       if(pending && !finishing)setTimeout(flush,350);
+       busy=false;boardWrite=null;
+       if((pending || boardRetry) && !finishing)scheduleBoard(retryDelay);
      }
    })();
    return boardWrite;
  }
+ recover.onclick=()=>{
+   if(!boardConflict || (boardConflict.overwrite && !confirm('Boshqa oynadagi doskani ushbu chizma bilan almashtirasizmi?')))return;
+   rev=boardConflict.revision;boardConflict=null;recover.hidden=true;boardMessage('');
+   scheduleBoard();
+ };
  const compact=matchMedia('(max-width:900px),(max-height:530px)');
  // Keep the iframe mounted when a rotation crosses the breakpoint.
  function positionBoard(){
@@ -264,9 +302,10 @@ const lesson=window.lesson=(()=>{
    if(exiting)return;
    exiting=true;
    events?.close();
-   clearTimeout(scheduled);
-   pending=null;
+   clearTimeout(scheduled);clearTimeout(refreshTimer);
+   pending=null;boardRetry=null;
    window.stopClassroomAccess?.();
+   window.classAI?.close();
    window.classCamera?.stop({notify:false});
    const params=new URLSearchParams({reason});
    if(!guest)params.set('host','1');
@@ -296,15 +335,16 @@ const lesson=window.lesson=(()=>{
    if(!token || finishing || !confirm('Dars barcha ishtirokchilar uchun yakunlanadi. Kerakli doskani saqladingizmi?'))return;
    finishing=true;
    try{
-     const transfer=boardWrite;
-     if(transfer && !(await transfer))throw Error('Doska saqlanmadi. Qayta urinib ko‘ring.');
-     if(pending && !(await flush()))throw Error('Doska saqlanmadi. Qayta urinib ko‘ring.');
+     if(boardWrite)await boardWrite;
+     while(pending || boardRetry){
+       if(!(await flush()))throw Error(boardNotice || 'Doska saqlanmadi. Qayta urinib ko‘ring.');
+     }
      window.classCamera?.pauseSignaling();
      await post({action:'finish'});
      exitLesson('ended');
    }
    catch(e){window.classCamera?.resumeSignaling();showToast(e.message);}
-   finally{finishing=false;if(pending && !exiting)setTimeout(flush,350);}
+   finally{finishing=false;if(pending || boardRetry)scheduleBoard(boardDelay);}
  }
  el('lesson-details').onclick=()=>{
    panel.close();
@@ -361,7 +401,7 @@ const lesson=window.lesson=(()=>{
    finally{button.disabled=false;}
  };
  function applyBoard(next,revision){
-   if(exiting || busy || pending || revision<sceneRevision)return;
+   if(exiting || busy || pending || boardRetry || revision<=sceneRevision)return;
    scene=next;sceneRevision=revision;frame.contentWindow?.applyBoard?.(scene);
    if(!ready){ready=true;display(openBoardOnLoad?'board':guest && state.view==='gallery'?'teacher':state.view||'gallery');}
  }
@@ -369,7 +409,11 @@ const lesson=window.lesson=(()=>{
    if(exiting)return;
    if(state.epoch && next.epoch===state.epoch && (next.version??0)<(state.version??0))return;
    const changed=state.view!==next.view,previous=state.reactions,prevQuestions=state.questions;
-   state=next;if(!busy&&!pending)rev=state.revision;
+   state=next;
+   if(!busy && !pending && !boardRetry)rev=state.revision;
+   if((!ready || sceneRevision<state.revision) && !busy && !pending && !boardRetry && !polling && !refreshTimer){
+     refreshTimer=setTimeout(()=>{refreshTimer=null;void refreshState();},ready?160:0);
+   }
    if(Array.isArray(next.roster))window.renderClassroomRoster?.(next.roster,next.removedStudents);
    if(token && previous){
      const prevMap=new Map((prevQuestions||[]).map(q=>[q.id,q]));
@@ -397,32 +441,45 @@ const lesson=window.lesson=(()=>{
    if(changed)display(guest && state.view==='gallery'?'teacher':state.view);tick();drawState();
  }
  async function refreshState(){
-   if(!room || exiting)return;
+   if(!room || exiting || !navigator.onLine)return;
+   clearTimeout(refreshTimer);refreshTimer=null;
    if(polling){needsRefresh=true;return;}
    polling=true;
    try{
      do{
        needsRefresh=false;
-       const withBoard=!ready || sceneRevision<(state.revision??0);
-       const response=await fetch('/laboratoriyalar/sinf/api/lesson?room='+encodeURIComponent(room)+(withBoard?'&board=1':''),{headers:{Authorization:'Bearer '+(token||key)},cache:'no-store',signal:AbortSignal.timeout(3000)});
-       if(response.ok){el('sync-state').textContent='';const {scene:boardScene,...next}=await response.json();applyState(next);if(boardScene)applyBoard(boardScene,next.revision);}
+       const withBoard=!busy && !pending && !boardRetry && (!ready || sceneRevision<(state.revision??0));
+       const response=await fetch('/laboratoriyalar/sinf/api/lesson?room='+encodeURIComponent(room)+(withBoard?'&board=1':''),{headers:{Authorization:'Bearer '+(token||key)},cache:'no-store',signal:AbortSignal.timeout(withBoard?25000:5000)});
+       if(response.ok){
+         syncNotice('');const {scene:boardScene,...next}=await response.json();applyState(next);
+         if(boardScene)applyBoard(boardScene,next.revision);
+         needsRefresh ||= !withBoard && !busy && !pending && !boardRetry && (!ready || sceneRevision<state.revision);
+       }
        else if(response.status===410 || (guest&&response.status===403))window.checkClassroomAccess?.();
      }while(needsRefresh && !exiting);
    }catch{/* The scheduled retry handles interruptions. */}
    finally{polling=false;}
  }
- setInterval(()=>{if(events && events.readyState!==EventSource.OPEN)void refreshState();},1500);
- window.addEventListener('online',()=>{if(room && !exiting)void refreshState();});
+ setInterval(()=>{
+   if(events && navigator.onLine && (events.readyState!==EventSource.OPEN || !ready ||
+     (!busy && !pending && !boardRetry && sceneRevision<state.revision)))void refreshState();
+ },1800);
+ window.addEventListener('offline',()=>{if(room && !exiting)syncNotice('Internet uzildi. Yozayotgan chizmangiz ushbu oynada qoladi.');});
+ window.addEventListener('online',()=>{
+   if(!room || exiting)return;
+   if(pending || boardRetry)scheduleBoard();
+   void refreshState();
+ });
  document.addEventListener('visibilitychange',()=>{if(!document.hidden && room && !exiting)void refreshState();});
  setInterval(tick,500);
- return {get eventsConnected(){return events?.readyState===EventSource.OPEN},get teacher(){return !!token},exit:exitLesson,board:()=>scene,change(value){if(finishing || exiting)return;scene=value;pending=value;if(!scheduled)scheduled=setTimeout(()=>{scheduled=null;flush()},100);},drawState,start(id,teacher,member,student,reader){
+ return {get eventsConnected(){return events?.readyState===EventSource.OPEN},get teacher(){return !!token},exit:exitLesson,board:()=>scene,change(value){if(finishing || exiting)return;scene=value;pending=value;if(!scheduled && !boardRetry)scheduleBoard(120);},drawState,start(id,teacher,member,student,reader){
    if(events)return;room=id;token=teacher;key=member;self=student;document.body.classList.add(guest?'is-student':'is-teacher');
    el('my-role').textContent=guest?'Talaba':'Ustoz';
    if(!guest)el('teacher-feed').querySelector(':scope > span').textContent='Siz · Ustoz';
+   window.classAI?.start(room,token||key,Boolean(token));
    events=new EventSource('/laboratoriyalar/sinf/api/events?room='+encodeURIComponent(room)+'&access='+encodeURIComponent(reader));
    events.addEventListener('dismiss',e=>exitLesson(JSON.parse(e.data)));
    events.addEventListener('lesson',e=>applyState(JSON.parse(e.data)));
-   events.addEventListener('board',e=>applyBoard(JSON.parse(e.data),state.revision??0));
-   events.onerror=()=>{el('sync-state').textContent='Qayta ulanmoqda…';window.checkClassroomAccess?.();};events.onopen=()=>el('sync-state').textContent='';
+   events.onerror=()=>{if(navigator.onLine){syncNotice('Qayta ulanmoqda…');window.checkClassroomAccess?.();}};events.onopen=()=>syncNotice('');
  }};
 })();

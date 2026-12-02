@@ -27,8 +27,16 @@ export function cameraSignaling(room, students, json, teacher) {
     if (msg.action==='register') {
       const student=students.get(msg.key);
       if (!student && (msg.key || msg.teacher !== teacher)) return json(res,403,{});
+      const instance=typeof msg.instance==='string' && /^[a-f0-9-]{36}$/.test(msg.instance)?msg.instance:undefined;
+      if(instance){
+        const previous=[...peers].find(([,peer])=>peer.instance===instance && peer.key===msg.key);
+        if(previous){
+          previous[1].last=Date.now();
+          return json(res,200,{id:previous[0],secret:previous[1].secret});
+        }
+      }
       const id=randomUUID(), secret=randomUUID();
-      peers.set(id,{secret,key:msg.key,student:student?.id || "teacher",last:Date.now(),queue:[]});
+      peers.set(id,{secret,key:msg.key,instance,student:student?.id || "teacher",last:Date.now(),queue:[]});
       return json(res,200,{id,secret});
     }
     const peer=peers.get(msg.id);
@@ -42,11 +50,16 @@ export function cameraSignaling(room, students, json, teacher) {
       if(member && ![...peers.values()].some(p=>p.key===peer.key)) member.lastSeen=0;
       return json(res,200,{});
     }
+    if(msg.action!=='send' || !['offer','answer','off'].includes(msg.type) || msg.to===msg.id ||
+      (msg.type!=='off' && (typeof msg.sdp!=='string' || msg.sdp.length>60000)) ||
+      (msg.call!==undefined && (typeof msg.call!=='string' || msg.call.length>40)))return json(res,400,{});
     const dest=peers.get(msg.to);
-    if (dest && ['offer','answer','off'].includes(msg.type) && (msg.type==='answer' || peer.student)) {
-      dest.queue.push({from:msg.id,student:peer.student,type:msg.type,sdp:msg.sdp});
-    }
-    return json(res,200,{});
+    if(!dest)return json(res,200,{delivered:false});
+    dest.queue=dest.queue.filter(event=>event.from!==msg.id || event.type!==msg.type &&
+      !([event.type,msg.type].includes('off') && [event.type,msg.type].includes('offer')));
+    dest.queue.push({from:msg.id,student:peer.student,type:msg.type,sdp:msg.sdp,call:msg.call});
+    if(dest.queue.length>120)dest.queue.shift();
+    return json(res,200,{delivered:true});
   };
   handle.remove=key=>{for(const [id,p] of peers)if(p.key===key)removePeer(id);};
   handle.close=()=>{closed=true;clearInterval(sweep);peers.clear();};

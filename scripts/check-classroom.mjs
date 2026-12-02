@@ -62,7 +62,9 @@ try{
   const studentKey='c'.repeat(32);
   const student=await request('/students?room='+first.room,{body:{name:'Talaba',key:studentKey}});
   await request(route,{secret:first.teacher,body:{action:'details',title:'Algebra',topics:['Tenglama','Misol']}});
-  await request(route,{secret:first.teacher,body:{action:'board',revision:0,scene:{elements:[{id:'shape'}]}}});
+  const board={action:'board',revision:0,writeId:randomUUID(),scene:{elements:[{id:'shape'}]}};
+  const firstWrite=await request(route,{secret:first.teacher,body:board});
+  assert.equal(firstWrite.revision,1);
   const question={action:'question',key:studentKey,text:'Tenglama qanday yechiladi?',requestId:randomUUID()};
   const alias={...question,text:'  Tenglama   qanday yechiladi? ',requestId:randomUUID()};
   await request(route,{body:question});
@@ -73,6 +75,8 @@ try{
   const restored=await request(route+'&board=1',{secret:first.teacher});
   assert.equal(restored.title,'Algebra');
   assert.equal(restored.scene.elements[0].id,'shape');
+  assert.equal((await request(route,{secret:first.teacher,body:board})).revision,1,'replaying a committed board write after restart does not create a new revision');
+  await request(route,{secret:first.teacher,body:{...board,writeId:randomUUID()},status:409});
   assert.equal(restored.questions[0].studentId,student.id);
   assert.equal(restored.questions[0].text,'Tenglama qanday yechiladi?');
   assert.equal(restored.activity.questions,1);
@@ -97,6 +101,7 @@ try{
   const stats=await request(report,{account:'first'});
   assert.ok(stats.activity.durationMs>0 && stats.activity.durationMs<270000);
   assert.equal(stats.activity.answered,1);
+  assert.deepEqual(stats.activity.timeline.map(event=>event.text),['Tenglama','Yozma savol · Tenglama']);
   assert.deepEqual(stats.activity.pending,[]);
   assert.equal(stats.received,1);
   assert.equal(stats.average,4);

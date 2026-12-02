@@ -3,7 +3,8 @@ import { createServer, request } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { classroomTLS } from '../modules/classroom/classroom-tls.mjs';
 import { createRequire } from 'node:module';
-import { existsSync } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -15,7 +16,10 @@ const require=createRequire(import.meta.url);
 const children=[];
 let closing=false;
 let server,lanServer;
-const lanAddress=process.env.SABOQCHI_LAN_ADDRESS;
+const lanOverride=process.env.SABOQCHI_LAN_ADDRESS;
+const lanAddress=lanOverride ?? (port===3050 ? classroomAddress() : undefined);
+const classroomOnlyLAN=!lanOverride && Boolean(lanAddress);
+const lanCA=resolve('.saboqchi/.local-tls/classroom-ca.cer');
 const inviteOrigin=lanAddress?'https://'+lanAddress+':'+(port+2):'';
 const createWindows=new Map();
 const securityPolicy=[
@@ -26,10 +30,17 @@ const securityPolicy=[
   "media-src 'self' blob:", "worker-src 'self' blob:", "frame-src 'self' blob:",
 ].join('; ');
 
-function creationRetry(route,address) {
+function classroomAddress() {
+  const candidates=Object.entries(networkInterfaces()).filter(([name])=>!/(virtual|vethernet|wsl|vpn|loopback|tun|tap|docker|hyper-v|virtualbox|vmware)/i.test(name));
+  candidates.sort(([a],[b])=>Number(/wi-fi|wireless|wlan|ethernet/i.test(b))-Number(/wi-fi|wireless|wlan|ethernet/i.test(a)));
+  return candidates.flatMap(([,list])=>list || []).find(({family,internal,address})=>
+    family==='IPv4' && !internal && /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(address))?.address;
+}
+
+function defenseCreationRetry(address) {
   const now=Date.now();
   for(const [key,entry] of createWindows)if(entry.until<=now)createWindows.delete(key);
-  const windows=[[route+':'+address,route==='classroom'?20:8],[route,route==='classroom'?180:70]];
+  const windows=[['defense:'+address,8],['defense',70]];
   for(const [key,max] of windows){
     const entry=createWindows.get(key);
     if(entry?.count>=max)return Math.ceil((entry.until-now)/1000);
@@ -89,6 +100,14 @@ try{
       res.writeHead(403,{'Content-Type':'text/plain; charset=utf-8'});res.end('Bu manzildan kirish mumkin emas.');return;
     }
     const original=new URL(req.url,'http://localhost');
+    if((req.method==='GET' || req.method==='HEAD') && original.pathname==='/laboratoriyalar/sinf/classroom-ca.cer' && lanAddress && existsSync(lanCA)){
+      res.writeHead(200,{'Content-Type':'application/x-x509-ca-cert','Content-Disposition':'attachment; filename="saboqchi-ca.cer"','Cache-Control':'no-store'});
+      if(req.method==='HEAD')return res.end();
+      return createReadStream(lanCA).on('error',()=>res.destroy()).pipe(res);
+    }
+    if(lan && classroomOnlyLAN && !/^\/(?:laboratoriyalar\/sinf(?:\/|$)|board\/|dizayn\/|favicon\.ico$)/.test(original.pathname)){
+      res.writeHead(404);res.end();return;
+    }
     const module=paths.find(([prefix])=>original.pathname===prefix || original.pathname.startsWith(prefix+'/'));
     let target=nextPort, pathname=original.pathname;
     if(module){
@@ -99,10 +118,8 @@ try{
       }
     }else if(pathname.startsWith('/board/'))target=classroomPort;
     else if(pathname.startsWith('/api/'))target=pythonPort;
-    const creation=target===classroomPort && req.method==='GET' && pathname==='/api/invite' ? 'classroom' :
-      target===defensePort && req.method==='POST' && ['/api/rooms','/api/demo'].includes(pathname) ? 'defense' : null;
-    if(creation){
-      const retry=creationRetry(creation,req.socket.remoteAddress);
+    if(target===defensePort && req.method==='POST' && ['/api/rooms','/api/demo'].includes(pathname)){
+      const retry=defenseCreationRetry(req.socket.remoteAddress);
       if(retry){
         res.writeHead(429,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Retry-After':retry});
         res.end(JSON.stringify({error:'Xona ochish limiti to‘ldi. Birozdan keyin qayta urinib ko‘ring.'}));return;
@@ -129,11 +146,43 @@ try{
     res.on('close',()=>upstream.destroy());
     req.pipe(upstream);
   }
+  const upgrade=(req,socket,head)=>{
+    const lan=Boolean(req.socket.encrypted);
+    const ownOrigin=lan?inviteOrigin:'http://'+req.headers.host;
+    if((lan ? req.headers.host!==new URL(inviteOrigin).host : !allowedHosts.has(req.headers.host)) || req.headers.origin!==ownOrigin){
+      socket.destroy();return;
+    }
+    const url=new URL(req.url,'http://localhost');
+    if(url.pathname!=='/laboratoriyalar/sinf/api/ai-live'){socket.destroy();return;}
+    const headers={...req.headers};
+    for(const name of ['x-forwarded-for','x-forwarded-host','x-forwarded-proto','forwarded'])delete headers[name];
+    if(lan)headers['x-forwarded-proto']='https';
+    const upstream=request({hostname:'127.0.0.1',port:classroomPort,path:'/api/ai-live'+url.search,headers});
+    upstream.setTimeout(5000,()=>upstream.destroy());
+    socket.on('error',()=>upstream.destroy());
+    socket.on('close',()=>upstream.destroy());
+    upstream.on('error',()=>socket.destroy());
+    upstream.on('response',response=>{response.resume();socket.destroy();});
+    upstream.on('upgrade',(response,peer,buffer)=>{
+      peer.setTimeout(0);
+      peer.on('error',()=>socket.destroy());
+      peer.on('close',()=>socket.destroy());
+      socket.on('close',()=>peer.destroy());
+      socket.write('HTTP/1.1 101 Switching Protocols\r\n'+
+        Object.entries(response.headers).map(([key,value])=>key+': '+value+'\r\n').join('')+'\r\n');
+      if(buffer.length)socket.write(buffer);
+      if(head.length)peer.write(head);
+      peer.pipe(socket).pipe(peer);
+    });
+    upstream.end();
+  };
   server=createServer(proxy);
+  server.on('upgrade',upgrade);
   if(lanAddress){
     lanServer=createSecureServer(classroomTLS(resolve('.saboqchi'),lanAddress),proxy);
+    lanServer.on('upgrade',upgrade);
     lanServer.on('error',e=>{console.error(e.message);close();});
-    lanServer.listen(port+2,lanAddress);
+    lanServer.listen(port+2,lanAddress,()=>console.log('Sinf uchun mahalliy tarmoq: '+inviteOrigin+'/laboratoriyalar/sinf/'));
   }
   server.on('error',error=>{console.error(error.message);process.exitCode=1;close();});
   server.listen(port,'127.0.0.1',()=>console.log('SaboqchiHackathon: http://127.0.0.1:'+port+'/'));

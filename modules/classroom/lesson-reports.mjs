@@ -15,19 +15,27 @@ export function lessonReports(file, json) {
       db.exec(`CREATE TABLE IF NOT EXISTS reports(room TEXT PRIMARY KEY, teacher TEXT, activity TEXT);
         CREATE TABLE IF NOT EXISTS responses(room TEXT, member TEXT, feedback TEXT, PRIMARY KEY(room,member));
         CREATE TABLE IF NOT EXISTS active_lessons(room TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, state TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS report_owners(room TEXT PRIMARY KEY, owner TEXT NOT NULL);`);
+        CREATE TABLE IF NOT EXISTS report_owners(room TEXT PRIMARY KEY, owner TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS active_lesson_ai(room TEXT PRIMARY KEY, state TEXT NOT NULL);`);
     }
     return db;
   }
 
   function activeBy(column, value) {
     const row = database().prepare('SELECT * FROM active_lessons WHERE '+column+'=?').get(value);
-    return row && {room: row.room, owner: row.owner, state: JSON.parse(row.state)};
+    if(!row)return;
+    const activeAI=database().prepare('SELECT state FROM active_lesson_ai WHERE room=?').get(row.room);
+    return {room:row.room,owner:row.owner,state:{...JSON.parse(row.state),...(activeAI?JSON.parse(activeAI.state):{})}};
   }
 
   function checkpoint(room, owner, state) {
     database().prepare(`INSERT INTO active_lessons VALUES (?,?,?)
       ON CONFLICT(room) DO UPDATE SET state=excluded.state`).run(room, owner, JSON.stringify(state));
+  }
+
+  function checkpointAI(room,state) {
+    database().prepare(`INSERT INTO active_lesson_ai VALUES (?,?)
+      ON CONFLICT(room) DO UPDATE SET state=excluded.state`).run(room,JSON.stringify(state));
   }
 
   function save(room, teacher, students, activity, owner) {
@@ -39,6 +47,7 @@ export function lessonReports(file, json) {
       for (const key of students.keys()) add.run(room, digest(key));
       db.prepare('INSERT INTO report_owners VALUES (?,?)').run(room,owner);
       db.prepare('DELETE FROM active_lessons WHERE room=?').run(room);
+      db.prepare('DELETE FROM active_lesson_ai WHERE room=?').run(room);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
@@ -94,5 +103,5 @@ export function lessonReports(file, json) {
       .run(JSON.stringify({rating:value.rating,issue:value.issue,note:value.note.trim(),topic:value.topic || ''}),room,key);
     return json(res,200,{ok:true});
   }
-  return {save,handle,history,checkpoint,byOwner:owner=>activeBy('owner',owner),byRoom:room=>activeBy('room',room)};
+  return {save,handle,history,checkpoint,checkpointAI,byOwner:owner=>activeBy('owner',owner),byRoom:room=>activeBy('room',room)};
 }

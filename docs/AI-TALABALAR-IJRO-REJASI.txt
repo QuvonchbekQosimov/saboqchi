@@ -1,0 +1,80 @@
+SABOQCHI · JONLI DARS
+GPT-6.2 Sol High uchun bajarish topshirig‘i
+
+Natija
+D:/My Projects/SaboqchiHackathon ichidagi /laboratoriyalar/sinf/students.html sahifasida ustoz tabiiy o‘zbek tilida dars o‘tadi. Malika, Nodira, Sherbek va Aziz mavjud videolari, o‘z ismi va o‘z ovozi bilan qatnashadi. Taklif qilingan haqiqiy talabalar ham doskani ko‘radi, ovozni eshitadi va gapira oladi. Bajarish doirasi jonli dars, uning server yo‘li, testlari va yakuniy hisobotidir. Har bosqichni quyidagi qabul mezonlari bilan tugat. Natijani foydalanuvchi ochadigan sahifada ko‘rsat.
+
+Boshlang‘ich dalil va kod xaritasi
+• Oldingi sinovda gemini-3.8-live bilan seans ochilgan. Matnli salomlashish so‘roviga 96 002 bayt audio kelgan. Bu mikrofon kirishi, o‘zbekcha talaffuz sifati yoki real vaqt tezligini o‘lchamaydi.
+• D:/My Projects/Saboqchi ichidagi ai-capture.js, ai-class.js, ai-students.mjs va live-bridge.mjs prototipini o‘qi. Ism variantlari, PCM ijrosi va ovoz xaritasini qayta ishlat. Eski server yagona joriy sinfni taxmin qiladi. Uni umumiy loyihaga shu holda ko‘chirish boshqa ustoz xonasiga ovoz chiqishiga olib kelishi mumkin.
+• Umumiy loyihada scripts/hackathon.mjs HTTP/HTTPS kirish nuqtasi, modules/classroom/local-server.mjs xonalar va ruxsatlar, lesson-server.mjs dars holati, camera.js haqiqiy odamlar audiosi, lesson.js va students.html sahifa boshqaruvi, lesson-reports.mjs va report.js hisobot uchun javob beradi. Mavjud frontend/src/features/lesson/services/live-client.ts va backend/app/infrastructure/ai/gemini.py ni ham o‘qi. Eski ish-xonasi sahifasiga yangi oqim bog‘lama.
+• Haqiqiy kalit mahalliy .env.example ga kiritilgan, Git’dagi nusxada maydon bo‘sh. Uni qiymatini chiqarmasdan Git e’tiborsiz qoldiradigan .env.local ga joylashtir. Mavjud .env.local qiymatlarini saqla, boshqa qiymat bo‘lsa ustidan yozma. Server yangi sozlamani o‘qiganini va ulanish ishlashini tekshirgach, namunada faqat GEMINI_API_KEY= qoldir. Kalitni brauzer, WebSocket xabari, log, skrinshot yoki test fixture’iga qo‘shma.
+
+1. Model va kod vakolatlari
+• GEMINI_LIVE_MODEL=gemini-3.8-live. Asosiy suhbat modeli. Ustoz audiosini qabul qiladi, kirish transkriptini chiqaradi, tanlangan talaba rolida qisqa o‘zbekcha javob va PCM audio yaratadi. Asosiy yo‘lda alohida TTS chaqiruvi yo‘q. Model sinfni boshqarish, ruxsat berish yoki yakuniy statistik raqamlarni o‘zgartirish vakolatiga ega emas.
+• GEMINI_CLASS_ANALYSIS_MODEL=gemini-3.1-flash-lite. Fon tahlili, vaqt belgili ehtimoliy tushunmovchilik, bitta savol taklifi va yakuniy izoh. Dars matni aniqlanganidan keyin ishlaydi. Har audio bo‘lagi uchun so‘rov yuborma. Dastlab 45–60 soniyalik mazmun yoki mavzu almashganda bitta ish rejalashtir; ko‘pi bilan bitta faol tahlil, navbatdagilarni birlashtir. Natija sxemasi: kind, evidenceEventIds[], topicId, suggestedQuestion, uncertainty. Server manbasi mavjud bo‘lmagan dalilni chiqarib tashlaydi. Modelning ishonch bahosi statistik foiz emas.
+• Shu Flash-Lite matnli zaxira uchun ham ishlatiladi. Live ishlamay, foydalanuvchi matn yuborsa, tanlangan talaba sifatida javob qaytaradi. Kirish transkripti yetishmay, qisqa audio saqlanib turganda, audio kirishini qabul qilishi real model probe bilan tasdiqlansa, bitta chegaralangan transkripsiya so‘roviga ruxsat ber. Zaxira ham ishlamasa, qayta aytish yoki yozish imkonini ber.
+• GEMINI_TTS_MODEL=gemini-3.8-flash-tts faqat ixtiyoriy. Tayyor matn bor, Live audio kelmagan va foydalanuvchi “Eshitish”ni tanlaganda ishlatiladi. Ovozni bir marta yaratib dars doirasida qayta ishlat. Model yoki bepul kvota hisobda mavjud bo‘lmasa matn saqlanadi. Bu bog‘liqlik relizni to‘xtatmaydi.
+• Alohida STT provayderi, brauzer SpeechRecognition yoki to‘rtta doimiy AI ulanishi asosiy arxitekturaga kerak emas. Bitta Gemini kaliti bilan boshlang. Bepul kvota, ruxsat va model imkonini har deployment uchun tekshir. Ruxsatsiz pulli modelga avtomatik o‘tma.
+• Oddiy dastur kodi bajaradi: mikrofon ruxsati, ovoz boshlangan/tugaganini aniqlash, ismni ajratish, navbat, vaqt, bekor qilish, audio ijrosi, xona izolatsiyasi, qayta ulanish va diagramma sonlari.
+
+2. Xona va ovoz yo‘li
+• Bitta gateway orqali /laboratoriyalar/sinf/api/ai-live?room=… uchun WebSocket upgrade qo‘sh. Mahalliy HTTP va LAN HTTPS yo‘llarini alohida sinab ko‘r. Mavjud Host/Origin siyosatini saqla. Brauzer → gateway → tegishli sinf → Google Live. Xona identifikatori ruxsat emas. Birinchi xabarda amaldagi ustoz yoki talaba vakolatini tekshir. Kalit upstream serverdagina ishlatiladi.
+• Har xona uchun bitta faol ustoz audio egasi, bitta faol javob, to‘rtta mavjud persona. Ikkinchi tab o‘z-o‘zidan mikrofon egasini siqib chiqarmasin. Ustoz boshqa tabga topshirishni tanlasa, eski oqimlar bekor qilinsin. Dars tugashi, talaba chiqarilishi va sessiya bekor qilinishi ochiq ulanishlarga darhol tatbiq etilsin.
+• Mikrofon ochilishidan oldin uning ovozi Gemini orqali qayta ishlanishi qisqa yozuvda ko‘rinsin. Odatdagi mikrofon tugmasi orqali bir marta ruxsat olinadi. AI kartalari avtomatik tayyorlanadi. Mute barcha AI kirishini ham uzadi. Haqiqiy talabalarning mikrofonini modelga avtomatik uzatma; mavjud WebRTC insonlar suhbatiga xizmat qiladi.
+• Kamera uchun ikkinchi mikrofon so‘rama. Mavjud audio trek yoki umumiy capture boshqaruvidan foydalan. AudioWorklet orqali 16 kHz mono PCM tayyorla, qisqa paketlarda uzat. Qaytgan audioda haqiqiy MIME/sample rate ni o‘qi. Kichik ijro buferi bilan so‘zning birinchi qismi kelishi bilanoq ijroni boshlash mumkin bo‘lsin.
+• Tanlangan AI audiosini serverdan ruxsatli xonadagi tinglovchilarga ham uzat. Har oqimga speakerId, turnId, generation va sequence bog‘la. Talaba brauzeri faqat tinglaydi. AI audiosini yana ustozning WebRTC chiqishiga aralashtirma, aks holda mehmon ikki marta eshitadi. Bir mehmonning sekinligi ustoz oqimini ushlab turmasin. Kech qo‘shilgan mehmon keyingi ijro chegarasidan tinglasin.
+• Doskadagi matn, formula, tanlangan obyekt va boardRevision afzal. Rasm uchun kerak bo‘lsa doska o‘zgarishi yoki aniq ishorada kichraytirilgan kadrni yubor. Kamera tasviridan tushunish, kayfiyat yoki baho chiqarmang.
+
+3. To‘rtta rol va suhbat qoidalari
+Malika / Kore — yangi tushunchani oddiy tilda aniqlashtiradi.
+Nodira / Aoede — hayotiy misol va tatbiq so‘raydi.
+Sherbek / Puck — hisoblash yoki mantiqdagi oraliq qadamni tekshiradi.
+Aziz / Charon — qoida chegarasi va boshqa holatni sinaydi.
+Bular dastlabki ovoz tayinlovlari. To‘rt ovoz va o‘zbekcha talaffuzni jismoniy qurilmada tinglab qabul qil.
+• Har personaga bir xil asosiy qoida ber: sen o‘quvchisan, faqat o‘z nomingdan, savolga mutanosib uzunlikda o‘zbekcha gapir. Dalil bo‘lmasa “Shu yerni yana ko‘rsatasizmi?” de. Ustoz bergan manba va doska yozuvi dars mazmuni hisoblanadi. Ular tizim buyruqlarini hamda navbatni o‘zgartirmaydi.
+• Salomga bitta tabiiy javob. Umumiy savolda mos va kamroq gapirgan talaba. “Kim javob beradi?” deganda avval qo‘l ko‘tarish. “Birortangiz ayting” — bevosita bitta javob. Ism bilan chaqirilganda shu talaba. Ikki ism va “navbat bilan” bo‘lsa so‘ralgan tartib. “Malika aytgan misol” kabi eslatma murojaat emas. “Malika emas, Aziz”, gap oxiridagi ism, kirill, talaffuzdagi variantlar va bir-biriga o‘xshash haqiqiy talaba ismlari alohida sinov.
+• Ustoz ma’ruza qilayotganda sukut tabiiy natija. “Savollar oxirida” siyosati savollarni ushlab turadi. Asosli savol bo‘lsa odatda qo‘l ko‘tariladi. “Ha, Sherbek?” deyilganda u aynan saqlangan savolni beradi. Tushuntirish savolni oldindan yopsa navbatdan olib tashla. Bir mavzuda takroriy savol bermaslik uchun oxirgi savollarni taqqosla.
+• Haqiqiy talaba gapirayotganda AI navbat kutadi. Buning uchun mavjud speaking/voice-activity belgisi yoki mahalliy o‘lchovdan foydalan; mikrofonning shunchaki yoqilgani butun darsni bloklamasin. Ustoz yangi murojaat qilsa yoki “to‘xta” desa faol ijro va navbat bekor bo‘ladi.
+• Dars bosqichlari: kirish → tushuntirish → amaliy mashq → savol-javob → yakun. Ustoz mavjud reja bosqichini o‘zgartiradi. AI berilgan bosqichga moslashadi. Amaliy mashqda darhol tayyor yechim berib yubormasin; ustoz kimdan nimani so‘raganiga qarab yechim qadami yoki qisqa javob bersin.
+
+4. Eng muhim texnik qaror — ism, ovoz va javobni bir vaqtda boshqarish
+• Xona holatida teacherListening, floorOwner, pendingHands, activeTurnId, selectedStudentId, boardRevision, lessonPhase va connectionGeneration saqla. Asosiy o‘tishlar: tayyor → tinglash → murojaatni aniqlash → javob yoki sukut → ijro → tinglash. Istalgan bosqichdan pauza, uzilish, bekor qilish va dars tugashiga o‘tish mumkin.
+• Bitta tayyor Live seansidan foydalan. Ustoz gapirayotgan paytda kirish transkriptini yig‘. Dastlabki audio javobni qisqa tamponla; murojaat aniqlanmaguncha uni karnayga yoki mehmonlarga uzatma. Ism gap oxirida kelishi mumkin. Sukutni to‘ldirish uchun tasodifiy talaba ovozini ijro etma.
+• Murojaat amaldagi ovozga mos bo‘lsa va javob kutilayotgan bo‘lsa tamponni chiqar. Boshqa talaba tanlansa eski generatsiyani bekor qil, uning tamponini tashla, tanlangan personaning ovozli seansini och yoki shu personaga tegishli amaldagi resume handle bilan tikla. Ustozning tugallangan savolini va ixcham dars kontekstini bir marta ber. Boshqa personaning handle’ini ishlatma. Javobga ruxsat faqat hozirgi turnId/generation ga beriladi.
+• Transkript kechiksa yoki bo‘laklar tartibi o‘zgarsa, cheklangan kutish va bitta transkripsiya zaxirasi. Javob to‘liq ijro etilib bo‘lgach qayta talaffuz qilishga yo‘l qo‘yma. Model ma’ruzaga javob ishlab chiqarsa ham server navbati ruxsat bermaguncha ijro qilinmaydi. Agar prototipda oddiy ma’ruzaga keraksiz javob generatsiyasi yuqori chiqsa, qaror chiqquncha javob so‘ramaydigan usulni alohida o‘lchab tanla.
+• “Shuni tushuntir” uchun oxirgi savol, faol mavzu va tegishli doska holati kerak. Har personaga qisqa shaxsiy xotira, xonaga umumiy dars xulosasi. Bir xonaning gaplari boshqasiga o‘tmasin. Talaba javobini bo‘lganda faqat eshittirilgan qism tugallangan tarixga kiradi.
+
+5. Uzilish, tezlik va foydalanish xarajati
+• Audio ijrosi brauzerda bloklansa “Ovozni ochish”, mikrofon rad etilsa “Mikrofonni tanlash” va matn maydoni. Past ovoz/shovqinda foydalanuvchiga tushunarli holat. Bluetooth almashishi, telefon qulflanishi, tab yashirilishi va qaytishida trek holatini qayta o‘qi. Kartada “gapirmoqda” belgisi haqiqiy ijroga bog‘liq.
+• Socket ochiq, ammo javob yo‘q holatini alohida tut. Dastlab 4 s da kutish belgisi, 8 s da holatni tekshirish, faqat bitta xavfsiz tiklash. Ovoz chiqarilgan bo‘lsa butun javobni avtomatik boshidan qaytarma. Kutish chegaralarini o‘lchovga qarab sozla. Ustoz uzoq tushuntirayotgan paytda javob taymeri ishlamasin.
+• Vaqtinchalik uzilishda jitter bilan 0,5 / 1 / 2 / 4 / 8 soniyalik kutish. Offline bo‘lsa online hodisasini kut. 401/403 da qayta urinishni to‘xtat; 429 da Retry-After yoki belgilangan tanaffus; xizmat vaqtincha ishlamasa matnli yo‘l. Model sessiya tugashi haqida GoAway yuborsa, saqlangan tutqich bilan boshqariladigan tiklashni sinovdan o‘tkaz. Qayta ulanish vaqtida eski audio navbati to‘planmasin.
+• Bounded queue ishlat. Bufer to‘lsa audio boshidan tasodifiy paket kesib mazmunni buzma; joriy javobni nazorat bilan tugat, matnini ko‘rsat. Sekin tarmoqda avval doska kadrlarining takrorlarini kamaytir. Xona bo‘yicha model chaqiruvlari, audio soniyalari, qayta ulanish, 429 va zaxiraga o‘tishlarni hisobla. Faqat dars uchun zarur bo‘lgan qisqa matn dalillarini saqla. Xom mikrofonni standart holatda diskka yozma.
+• Taymerlar, AudioContext, AudioWorklet, track listener, Google seansi va socket’lar finish/leave/revoke da yopilishi shart. Saqlash tugashida xato bo‘lsa report yakuni idempotent qayta yozilsin, audio qayta boshlanmasin.
+
+6. Hisobot
+• Server turnId/eventId, vaqt, mavzu, rol, inson/AI manbasi, savol holati, texnik uzilishni saqlaydi. Hisobotdagi jami sonlar server hodisalaridan olinadi. Fon modeli faqat mavjud dalil IDlariga ishora qiladigan pedagogik sharh yozadi.
+• Ustozga vaqt chizig‘i, mavzular bo‘yicha savollar diagrammasi, ochiq/yopiq savollar, haqiqiy talaba reaksiyalari va AI mashq savollari alohida ko‘rinsin. “Qayerda qiynaldim?” uchun aniq vaqt, ustoz aytgan qisqa parcha va keyingi darsda bajariladigan bir taklif. Texnik uzilishni pedagogik kamchilik deb belgilama.
+• Dars qisqa bo‘lsa “dalil yetarli emas”; haqiqiy talaba qatnashmaganida sun’iy 100% tushunish chiqarmaslik. Yakunda avval lokal raqamlar chiqadi. AI sharhi kechiksa keyin qo‘shiladi. Talaba o‘z yakuniy so‘rovnomasini ko‘radi. Eski hisobotlar ham ochilishi shart.
+
+7. Bajarish va chiqarish tartibi
+A. Avval git holatini va xona hayot siklini tekshir. Kalitni himoyalangan sozlamaga ko‘chir. O‘rnatilgan SDK versiyasi bilan uch probe yoz: matn → Live audio; o‘zbekcha yozilgan qisqa ovoz → transkript va javob audiosi; Flash-Lite → sxemaga mos tahlil. Haqiqiy provider testlari alohida, xarajatli urinishlar soni chegaralangan bo‘lsin.
+B. Amaldagi gateway orqali bitta ustoz, bitta xona va Malika bilan vertikal oqimni bitir. UI’dan mikrofonni ochib test qil. 96 002 baytlik oldingi matn sinovini mikrofon muvaffaqiyati sifatida ishlatma.
+C. To‘rt persona, ismni boshida va oxirida tanish, navbat, ovoz almashuvi va barge-in. Taklif qilingan ikkinchi brauzer ham xuddi shu audio va kartani ko‘rishi kerak.
+D. Doska va dars rejasini, haqiqiy talaba navbatini, pedagogik kuzatuv va hisobotni bog‘la.
+E. Ism chalkashishi, tarmoq uzilishi, sukut, dublikat, xonalar aralashishi va resurs tozalash bo‘yicha regressiya testlarini qo‘sh. Mavjud testlar bilan birga alohida bazada ishga tushir. 3050 dagi foydalanuvchi ma’lumotlarini test yozuvlari bilan to‘ldirma.
+F. Texnik mentorga berishdan avval quyidagi mezonlarni hisobotda “o‘tdi / yiqildi / qurilma kerak” deb belgilab chiq. Qayta ishlab bo‘ladigan buyruqlar, real model ID, brauzer, tarmoq profili va haqiqiy o‘lchovlarni yoz. Tasdiqlanmagan bandni bajarildi deb belgilama.
+
+8. Qabul sinovlari
+• Ismlar: har talaba uchun 10 tadan, jami 40 ta o‘zbekcha murojaat; boshida, o‘rtasida, oxirida va tuzatish bilan. Noto‘g‘ri talaba ovozi ijro etilgan holatlar 0. Kamida 38/40 birinchi urinishda to‘g‘ri shaxs, qolganida aniqlashtirish. Test gaplarini oldindan javobga qattiq bog‘lama.
+• Tabiiy dars: salom → 2 daqiqa monolog → doskada y=2x−1 → “Sherbek, x=3 bo‘lsa-chi?” → javob 5 → “Nodira, hayotiy misol-chi?” → pauza → “Savollar oxirida” → mavzu o‘zgarishi → ochiq savol → hisobot. Sukunatda va gap ichidagi ismda o‘zicha ovoz chiqmasin. Ustoz javobni to‘xtatganda barcha qurilmalarda ijro bekor bo‘lsin.
+• Tezlik: yaxshi tarmoqda kamida 30 navbat; sovuq start, tayyor seans va ovoz almashuvini alohida chiqar. Ustozning oxirgi tovushidan qurilmada birinchi ijrogacha maqsad P50 ≤1,5 s, P95 ≤3 s. Barge-in lokal P95 ≤250 ms. End-of-speech topish, marshrutlash, model birinchi audiogacha, tarmoq va ijro buferini alohida o‘lcha. Mezon bajarilmasa sekin bosqichni aniq ko‘rsat.
+• Aloqa: 300 ms RTT, cheklangan tezlik, 5 s va 20 s offline, provider kvotasi, bekor kalit, muddati tugagan seans, transkriptsiz audio, audiosiz matn. Dars holati tiklanishi, bir savolning bir marta hisoblanishi, eskirgan audioning ijro etilmasligini tekshir.
+• Rollar: ikkita xona parallel, ikki ustoz tabi, kech kirgan talaba, chiqarilgan talaba, dars vaqtida tab yangilanishi. Talaba AI’ni ustoz sifatida boshqara olmasin. Yakunlangan darsga yangi provider so‘rovi chiqmasin.
+• Qurilmalar: noutbuk karnayi va quloqchin, Android Chrome va imkon bo‘lsa iPhone Safari, haqiqiy mikrofon bilan sinov. Telefon portretida kartalar, doska, “Ovozni ochish” va holat xabari sig‘sin. 45–60 daqiqalik darsda audio siljishi, navbat kattalashishi va reconnect bo‘ronini kuzat.
+• Avtomatik suite: backend unittest, npm run typecheck, npm run build, npm run test:e2e, node scripts/check-classroom.mjs. Yangi testlarda adapter orqali sintetik audio/xatolar, real provider smoke testida haqiqiy oqim. Eski dars yakuni, taklif, kamera, doska va hisobot testlari ham yashil bo‘lsin.
+
+Rasmiy manbalar
+https://ai.google.dev/gemini-api/docs/live
+https://ai.google.dev/gemini-api/docs/live-session
+https://ai.google.dev/gemini-api/docs/pricing

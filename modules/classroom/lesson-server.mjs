@@ -1,11 +1,70 @@
 import { randomUUID } from 'node:crypto';
 
+function describeBoard(scene) {
+  const images=[];
+  const all=scene.elements.filter(element=>element && !element.isDeleted);
+  const viewport=scene.viewport;
+  const hasViewport=viewport && [viewport.x,viewport.y,viewport.width,viewport.height,viewport.zoom].every(Number.isFinite) && viewport.zoom>0;
+  const visible=hasViewport?all.filter(element=>Number.isFinite(element.x) && Number.isFinite(element.y) &&
+    element.x+Math.abs(element.width||0)>=-viewport.x && element.y+Math.abs(element.height||0)>=-viewport.y &&
+    element.x<=-viewport.x+viewport.width/viewport.zoom && element.y<=-viewport.y+viewport.height/viewport.zoom):all;
+  const elements=(visible.length?visible:all).slice(-28).map(element=>{
+    const value={type:element.type};
+    for(const key of ['x','y','width','height','angle'])if(Number.isFinite(element[key]))value[key]=Math.round(element[key]);
+    if(typeof element.text==='string')value.text=element.text.slice(0,220);
+    if(Array.isArray(element.points)){
+      const stride=Math.max(1,Math.ceil(element.points.length/18));
+      value.points=element.points.filter((_,index)=>index%stride===0||index===element.points.length-1)
+        .filter(point=>Array.isArray(point)&&point.length>=2&&point.slice(0,2).every(Number.isFinite))
+        .map(([x,y])=>[Math.round(x),Math.round(y)]);
+    }
+    if(element.type==='image'){
+      const source=scene.files?.[element.fileId]?.dataURL;
+      const match=typeof source==='string' && source.length<=14000000 && /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(source);
+      if(match && images.length<2){
+        images.push({mimeType:match[1],data:match[2]});
+        value.attachment=images.length;
+      }else value.attachmentUnavailable=true;
+    }
+    return value;
+  });
+  return {elements,images};
+}
+
 const questionTextKey=text=>text.trim().replace(/\s+/g,' ').toLocaleLowerCase('uz');
 
-export function createLesson(room, students, json, finishRoom, removePeers, getRoster = () => [], initial = {}, saveReport = () => {}, saveState = () => {}) {
+export function createLesson(room, students, json, finishRoom, removePeers, getRoster = () => [], initial = {}, saveReport = () => {}, saveState = () => {}, removeAI = () => {}, saveAI, topicChanged = () => {}) {
   const teacher = initial.teacher ?? randomUUID(), clients=new Map(), reader=initial.reader ?? randomUUID(), blocked=new Set(initial.blocked), removedBuiltins=new Set(initial.removedBuiltins), removedStudents=new Set(initial.removedStudents);
+  const aiEvents=initial.aiEvents?.slice(-180) || [];
+  const lessonTimeline=initial.lessonTimeline?.slice(-100) || [];
+  function markLesson(text){
+    lessonTimeline.push({source:'lesson',at:Date.now(),text});
+    if(lessonTimeline.length>100)lessonTimeline.shift();
+  }
+  const aiAnswersByTopic=new Map(initial.aiAnswersByTopic || []);
+  const aiHeardByTopic=new Map(initial.aiHeardByTopic || []);
+  const aiPerformance=initial.aiPerformance;
+  const firstAudio=new Map(aiPerformance?.firstAudio),transcription=new Map(aiPerformance?.transcription);
+  const serviceIssues=new Map(aiPerformance?.serviceIssues);
+  let textReplies=aiPerformance?.textReplies || 0,interruptedReplies=aiPerformance?.interruptedReplies || 0;
+  function countTiming(histogram,ms){
+    const bin=Math.min(60000,Math.floor(ms/100)*100);
+    histogram.set(bin,(histogram.get(bin)||0)+1);
+  }
+  function countPerformance(event){
+    if(event.source==='ai-service')serviceIssues.set(event.issue,(serviceIssues.get(event.issue)||0)+1);
+    if(event.source==='ai-delivery-issue')interruptedReplies++;
+    if(event.source!=='ai')return;
+    if(event.textOnly)textReplies++;
+    if(Number.isFinite(event.firstAudioMs) && event.firstAudioMs>=0){
+      countTiming(firstAudio,event.firstAudioMs);
+      if(Number.isFinite(event.transcriptionMs) && event.transcriptionMs>0)countTiming(transcription,event.transcriptionMs);
+    }
+  }
+  if(!aiPerformance)for(const event of aiEvents)countPerformance(event);
   const builtinIds = new Set(['malika','nodira','sherbek','aziz']);
   let scene=initial.scene ?? {elements:[],files:{},background:'#ffffff'}, revision=initial.revision ?? 0;
+  let boardWriteId=initial.boardWriteId;
   let view=initial.view ?? 'gallery', end=initial.end ?? Date.now()+270000, remaining=initial.remaining ?? 270000;
   const reactions=new Map(Object.entries(initial.reactions || {})), messages=initial.messages?.slice(-100) ?? [];
   const questions=new Map((initial.questions || []).map(q=>[q.id,q]));
@@ -34,6 +93,7 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
   let version=initial.version ?? 0, nextQuestion=initial.nextQuestion ?? 0, closed=false;
   let title=initial.title || '', topics=initial.topics || [];
   let activeTopic=topics.includes(initial.activeTopic) ? initial.activeTopic : topics[0] || '';
+  let topicVersion=initial.topicVersion || 0,topicKey=JSON.stringify([title,activeTopic]);
 
   function activity(roster) {
     const raised=new Set(), understood=new Set();
@@ -113,24 +173,61 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
   }
   function send(res,event,data) {
     if(res.writableEnded || res.destroyed)return clients.delete(res);
-    try{res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n');}
+    try{
+      if(res.writableLength>1024*1024){res.destroy();clients.delete(res);return;}
+      res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n');
+    }
     catch{clients.delete(res);}
   }
-  function broadcast(event,data) {for(const client of [...clients.keys()]) send(client,event,data);}
-  function checkpoint(){
-    saveState({...snapshot(),teacher,reader,scene,started,countedMs:counted,timerStarted,answered,dismissed,nextQuestion,
-      students:[...students],blocked:[...blocked],activeQuestions:[...activeQuestions],
-      questionRequests:[...questionRequests],chatCount,studentChatCount,chatByStudent:[...chatByStudent]});
+  function broadcast(event,data) {
+    if(!clients.size)return;
+    const packet='event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n';
+    for(const client of clients.keys()){
+      if(client.writableEnded || client.destroyed || client.writableLength>1024*1024){client.destroy();clients.delete(client);continue;}
+      client.write(packet);
+    }
   }
-  function sync(){version++;checkpoint();broadcast('lesson',snapshot());}
-  return {teacher,reader,blocked,checkpoint,syncRoster:sync,async handle(req,res,url) {
+  function aiState(){
+    const performance={textReplies,interruptedReplies,firstAudio:[...firstAudio],transcription:[...transcription],serviceIssues:[...serviceIssues]};
+    return {aiEvents,aiAnswersByTopic:[...aiAnswersByTopic],aiHeardByTopic:[...aiHeardByTopic],aiPerformance:performance};
+  }
+  let aiSaved=Boolean(!saveAI || !aiEvents.length);
+  function checkpoint(){
+    if(!aiSaved){saveAI(aiState());aiSaved=true;}
+    saveState({...snapshot(),teacher,reader,scene,boardWriteId,started,countedMs:counted,timerStarted,answered,dismissed,nextQuestion,
+      students:[...students],blocked:[...blocked],activeQuestions:[...activeQuestions],
+      questionRequests:[...questionRequests],topicVersion,lessonTimeline,...(!saveAI?aiState():{}),chatCount,studentChatCount,chatByStudent:[...chatByStudent]});
+  }
+  function sync(){
+    const current=JSON.stringify([title,activeTopic]);
+    if(topicKey!==current){topicKey=current;topicVersion++;if(activeTopic||title)markLesson(activeTopic||title);topicChanged();}
+    version++;checkpoint();broadcast('lesson',snapshot());
+  }
+  function recordAI(event){
+    if(closed)return;
+    const topic=event.topic ?? activeTopic;
+    aiEvents.push({...event,at:event.at || Date.now(),topic});
+    countPerformance(event);
+    if(event.source==='ai')aiAnswersByTopic.set(topic,(aiAnswersByTopic.get(topic)||0)+1);
+    if(event.source==='ai-delivered')aiHeardByTopic.set(topic,(aiHeardByTopic.get(topic)||0)+1);
+    if(aiEvents.length>180)aiEvents.shift();
+    if(saveAI){saveAI(aiState());aiSaved=true;}
+    else checkpoint();
+  }
+  let boardContext;
+  function aiContext(){
+    if(boardContext?.revision!==revision)boardContext={revision,...describeBoard(scene)};
+    return {title,topic:activeTopic,topicVersion,revision,students:[...builtinIds].filter(id=>!removedBuiltins.has(id)),
+      board:boardContext.elements,images:boardContext.images,events:aiEvents.slice(-24)};
+  }
+  return {teacher,reader,blocked,checkpoint,recordAI,aiContext,syncRoster:sync,async handle(req,res,url) {
     if(closed || url.searchParams.get('room')!==room) return json(res,410,{error:'Dars yakunlangan yoki topilmadi.'});
     if(url.pathname==='/api/events' && req.method==='GET') {
       const access=url.searchParams.get('access');
       const member=[...students.values()].find(s=>s.reader===access);
       if(access!==reader && !member)return json(res,403,{error:'Sinfga qayta kiring.'});
       res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store','Connection':'keep-alive'});
-      clients.set(res,member?.id);send(res,'lesson',snapshot());send(res,'board',scene);
+      clients.set(res,member?.id);send(res,'lesson',snapshot());
       const beat=setInterval(()=>{if(res.writableEnded||res.destroyed){clearInterval(beat);clients.delete(res);return;}try{res.write(': ping\n\n');}catch{clearInterval(beat);clients.delete(res);}},15000);
       beat.unref?.();
       const cleanup=()=>{clearInterval(beat);clients.delete(res);};
@@ -162,6 +259,7 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
       }
       if(builtinIds.has(d.studentId)){
         removedBuiltins.add(d.studentId);
+        removeAI(d.studentId);
         sync();return json(res,200,{ok:true});
       }
       return json(res,404,{error:'Talaba sinfdan chiqib ketgan.'});
@@ -169,7 +267,7 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
     if(d.action==='finish' && host){
       const pending=[...questions.values()].filter(q=>q.text && q.status==='pending').map(q=>q.text);
       const ended=Date.now();
-      try { saveReport({started,ended,durationMs:timerActivity(ended),title,topics,answered,dismissed,pending,chatCount,studentChatCount,
+      try { saveReport({started,ended,durationMs:timerActivity(ended),title,topics,answered,dismissed,pending,chatCount,studentChatCount,timeline:lessonTimeline,...aiState(),
         participants:new Set([...students.values()].map(student=>student.id).concat([...removedStudents])).size}); }
       catch { return json(res,503,{error:'Hisobot saqlanmadi. Dars ochiq, qayta urinib ko‘ring.'}); }
       closed=true;
@@ -188,8 +286,10 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
       if(!topics.includes(d.topic))return json(res,400,{error:'Dars bosqichlaridan birini tanlang.'});
       activeTopic=d.topic;
     } else if(d.action==='board' && host && Array.isArray(d.scene?.elements)) {
-      if(d.revision!==revision)return json(res,409,{error:'Doska boshqa oynada yangilandi.',scene,revision});
-      scene=d.scene;revision++;sync();broadcast('board',scene);return json(res,200,{revision,state:snapshot()});
+      const writeId=typeof d.writeId==='string' && /^[a-f0-9-]{36}$/.test(d.writeId)?d.writeId:undefined;
+      if(writeId && writeId===boardWriteId && d.revision===revision-1)return json(res,200,{revision});
+      if(d.revision!==revision)return json(res,409,{error:'Doska boshqa oynada yangilandi.',revision});
+      scene=d.scene;revision++;boardWriteId=writeId;sync();return json(res,200,{revision});
     } else if(d.action==='view' && host && ['gallery','board','teacher'].includes(d.view))view=d.view;
     else if(d.action==='timer' && host) {
       const now=Date.now();
@@ -219,6 +319,7 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
         return json(res,200,{state:snapshot()});
       }
       const latest=updateQuestion(student,text);
+      markLesson(activeTopic?'Yozma savol · '+activeTopic:'Talaba yozma savol berdi');
       setHand(student,true);
       rememberQuestion(requestId,latest);
     } else if(d.action==='resolve-question' && host) {

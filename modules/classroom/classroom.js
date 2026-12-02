@@ -4,6 +4,7 @@
   const invite = el('invite-dialog'), join = el('join-dialog');
   let room, link, linkScope, rosterTimer, teacherCredential, identity;
   let rosterVersion = 0, checking = false, joined = false, stopped = false;
+  let sessionRequest, teacherReady=false, startupTimer, startupAttempt=0;
   const excludedStudents=new Set();
   let renderedRoster=null;
   const studentsURL = () => '/laboratoriyalar/sinf/api/students?room=' + encodeURIComponent(room);
@@ -14,32 +15,18 @@
 
   class MissingClassroomAPI extends Error {}
 
-  const clips=[...document.querySelectorAll('#participants-grid video[data-idle]')];
-  function manageClip(video){
-    const inGallery=document.body.dataset.lessonView!=='board' && !document.hidden;
-    if(inGallery && video.checkVisibility?.({visibilityProperty:true})!==false && video.dataset.inFrame==='yes')
-      video.play().catch(()=>{});
-    else video.pause();
-  }
-  const observer=new IntersectionObserver(entries=>{
-    for(const entry of entries){entry.target.dataset.inFrame=entry.isIntersecting?'yes':'no';manageClip(entry.target);}
-  });
-  clips.forEach(v=>observer.observe(v));
-  const refreshClips=()=>clips.forEach(manageClip);
-  new MutationObserver(refreshClips).observe(document.body,{attributes:true,attributeFilter:['data-lesson-view']});
-  document.addEventListener('visibilitychange',refreshClips);
   async function request(url, options) {
     let response;
     try {
-      response = await fetch(url, {cache:'no-store', ...options});
+      response = await fetch(url, {cache:'no-store',signal:AbortSignal.timeout(7000), ...options});
     } catch {
-      throw new Error('Serverga ulanib bo‘lmadi. Ulanishni tekshiring.');
+      throw Object.assign(new Error('Serverga ulanib bo‘lmadi. Ulanishni tekshiring.'),{retryable:true});
     }
     if (!response.headers.get('content-type')?.includes('application/json')) {
       throw new MissingClassroomAPI('Sinf mahalliy serverda ishlaydi.');
     }
     const data = await response.json();
-    if (!response.ok) throw Object.assign(new Error(data.error || 'Sinf bilan bog‘lanib bo‘lmadi.'),{status:response.status});
+    if (!response.ok) throw Object.assign(new Error(data.error || 'Sinf bilan bog‘lanib bo‘lmadi.'),{status:response.status,retryable:response.status>=500});
     return data;
   }
   function renderRoster(roster) {
@@ -78,7 +65,7 @@
   };
   window.stopClassroomAccess = () => {
     stopped = true;
-    clearTimeout(rosterTimer);
+    clearTimeout(rosterTimer);clearTimeout(startupTimer);
   };
   function terminalError(error) {
     if(error.status !== 410 && !(guestRoom && error.status === 403))return false;
@@ -89,7 +76,7 @@
     return true;
   }
   async function watchRoster() {
-    if(checking || stopped)return;
+    if(checking || stopped || !navigator.onLine)return;
     clearTimeout(rosterTimer);
     checking=true;
     const version=rosterVersion;
@@ -101,16 +88,20 @@
       if(guestRoom && error.status===401 && joined){location.reload();return;}
     } finally {
       checking=false;
-      if(!stopped)rosterTimer=setTimeout(watchRoster,window.lesson.eventsConnected?8000:1500);
+      if(!stopped && navigator.onLine)rosterTimer=setTimeout(watchRoster,window.lesson.eventsConnected?8000:2000);
     }
   }
   window.checkClassroomAccess=watchRoster;
-  async function hostSession() {
-    const info = await request('/laboratoriyalar/sinf/api/invite');
+  function hostSession(){
+    if(!sessionRequest)sessionRequest=request('/laboratoriyalar/sinf/api/invite').then(applyHostSession).catch(error=>{sessionRequest=null;throw error;});
+    return sessionRequest;
+  }
+  function applyHostSession(info){
     room = info.room;
     el('account-room-notice').hidden=info.accountOwned!==false;
     link = info.link;
     linkScope = info.scope;
+    el('invite-lan-help').hidden=info.scope!=='lan';
     teacherCredential=info.teacher;
     window.lesson.start(info.room,info.teacher,null,null,info.reader);
     return info;
@@ -118,7 +109,7 @@
   async function copyLink(url, scope) {
     const input = el('invite-link');
     input.value = url;
-    const prefix = scope === 'global' ? 'Global sinf havolasi' : scope === 'local' ? 'Lokal sinf havolasi' : 'Havola';
+    const prefix = scope === 'global' ? 'Global sinf havolasi' : scope === 'lan' ? 'Wi-Fi sinf havolasi' : scope === 'local' ? 'Lokal sinf havolasi' : 'Havola';
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -171,17 +162,25 @@
     if (new URLSearchParams(location.search).has('invite')) inviteStudent();
     async function openTeacher(){
       await hostSession();
+      if(teacherReady || stopped)return;
+      teacherReady=true;clearTimeout(startupTimer);
       classCamera.start(room,undefined,undefined,false,teacherCredential);
       watchRoster();
     }
-    if(location.protocol!=='file:')openTeacher().catch(e=>{
-      if(e.status===401)el('teacher-login').showModal();
-      else {
-        const status=el('sync-state');
-        status.textContent=e.status===403?'Talaba sifatida kirish uchun ustoz yuborgan taklif havolasini oching.':e.message;
-        status.setAttribute('role','alert');
-      }
-    });
+    function startTeacher(){
+      clearTimeout(startupTimer);
+      if(teacherReady || stopped || location.protocol==='file:')return;
+      void openTeacher().catch(error=>{
+        if(error.status===401){
+          if(!el('teacher-login').open)el('teacher-login').showModal();
+          return;
+        }
+        el('connection-state').textContent=error.status===403?'Talaba sifatida kirish uchun ustoz yuborgan taklif havolasini oching.':error.message;
+        if(error.retryable && navigator.onLine)startupTimer=setTimeout(startTeacher,Math.min(8000,650*2**Math.min(startupAttempt++,4)));
+      });
+    }
+    addEventListener('online',()=>{if(teacherReady)void watchRoster();else startTeacher();});
+    startTeacher();
     el('teacher-login-form').onsubmit=async e=>{
       e.preventDefault();
       try{
@@ -193,6 +192,7 @@
   }
 
   room = guestRoom;
+  addEventListener('online',()=>{if(joined)void watchRoster();});
   el('invite-button').hidden = true;
   const storageKey = 'saboqchi-join-' + room;
   try { identity = JSON.parse(localStorage.getItem(storageKey)); } catch {}
