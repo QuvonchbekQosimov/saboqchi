@@ -66,6 +66,7 @@ export function lessonReports(file, json) {
       const replies = rows.filter(r=>r.feedback).map(r=>JSON.parse(r.feedback));
       const counts = issues.map(issue=>({issue,count:replies.filter(r=>r.issue===issue).length}));
       return json(res,200,{role:'teacher',activity, topics:topics.map(topic=>({topic,count:replies.filter(r=>r.topic===topic && r.issue!==issues.at(-1)).length})),eligible:rows.length,
+        ratings:[1,2,3,4,5].map(score=>replies.filter(reply=>reply.rating===score).length),
         received:replies.length,average:replies.length ? replies.reduce((s,r)=>s+r.rating,0)/replies.length : null,
         counts,notes:replies.filter(r=>r.note).map(r=>({issue:r.issue,topic:r.topic,note:r.note}))});
     }

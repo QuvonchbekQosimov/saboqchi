@@ -52,13 +52,46 @@
       row.className='bar-row';
       const caption=document.createElement('span');
       caption.textContent=label+' · '+count+' ta ('+Math.round(100*count/total)+'%)';
-      const bar=document.createElement('progress');
-      bar.max=total;bar.value=count;bar.setAttribute('aria-label',label);
-      row.append(caption,bar);
+      const track=document.createElement('div'),fill=document.createElement('i');
+      track.className='bar-track';fill.className='bar-fill';
+      fill.style.setProperty('--size',(100*count/total)+'%');
+      track.setAttribute('aria-hidden','true');track.append(fill);
+      row.append(caption,track);
       return row;
     }));
   }
+  function drawFeedback(data) {
+    const {eligible,received,ratings}=data;
+    const percent=eligible?Math.round(100*received/eligible):0;
+    const ring=el('response-ring');
+    el('response-percent').textContent=eligible?percent+'%':'—';
+    el('response-caption').textContent=eligible
+      ? eligible+' talabadan '+received+' nafari dars haqida fikr bildirdi.'
+      : 'Bu darsda fikr bildirishi mumkin bo‘lgan talaba yo‘q.';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>ring.style.setProperty('--sweep',percent+'%')));
+    const chart=el('rating-chart');
+    chart.replaceChildren();
+    el('rating-caption').textContent=!received?'Birinchi baho kelganda taqsimot ko‘rinadi.':
+      Array.isArray(ratings)?received+' talabaning o‘z bahosi · ulush va son':'Baholar taqsimoti mavjud emas.';
+    if(!received || !Array.isArray(ratings))return;
+    ratings.forEach((count,index)=>{
+      const column=document.createElement('div'),percentage=document.createElement('b');
+      const track=document.createElement('div'),fill=document.createElement('i');
+      const score=document.createElement('div'),quantity=document.createElement('small');
+      column.className='hist-column';track.className='hist-track';fill.className='hist-fill';
+      const share=count*100/received;
+      percentage.textContent=Math.round(share)+'%';
+      fill.style.setProperty('--size',share+'%');track.append(fill);track.setAttribute('aria-hidden','true');
+      score.textContent=(index+1)+' ball';quantity.textContent=count+' ta';
+      column.append(percentage,track,score,quantity);chart.append(column);
+    });
+  }
+  let previousReport;
   function render(data) {
+    const signature=JSON.stringify(data);
+    if(signature===previousReport)return;
+    previousReport=signature;
+    drawFeedback(data);
     const {activity,eligible,received,average,counts,notes,topics=[]}=data;
     if(activity.title)el('title').textContent=activity.title;
     const questionTotal=activity.answered+activity.dismissed+activity.pending.length;

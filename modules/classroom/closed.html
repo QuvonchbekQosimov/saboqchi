@@ -2,6 +2,26 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#272e29;font:16px/1.5 system-ui}main{max-width:740px;margin:5vh auto;padding:20px}h1{font-size:clamp(2rem,6vw,3rem);margin:0}h2{font-size:1.25rem;margin:0 0 .65rem}section,form{background:#fff;padding:clamp(18px,4vw,30px);border:1px solid #dddcd4;border-radius:16px;margin:16px 0}label{font-weight:600;display:block;margin:16px 0 6px}select,textarea,button{font:inherit;padding:10px;border-radius:8px}select,textarea{width:100%;border:1px solid #8c968d}textarea{resize:vertical}button{background:#235342;color:white;border:0;cursor:pointer;margin-top:12px}a{color:#235342}p{margin:.3rem 0 .8rem}li{margin:.35rem 0;overflow-wrap:anywhere}ul{padding-left:1.25rem}small{color:#536057}
 main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.metric{padding:16px;background:#edf3ec;border-radius:12px}.metric strong{font-size:1.65rem;display:block;color:#244936}.bar-row{margin:13px 0}.bar-row span{display:block}.bar-row progress{width:100%;height:12px;accent-color:#427961}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.report-grid section{margin:0}.report-grid ul:empty{display:none}#report p,#report span{overflow-wrap:anywhere}#report button{margin-bottom:8px}@media(max-width:650px){.report-grid{grid-template-columns:1fr}}@media print{main{margin:0;max-width:100%}button,#past,#start{display:none}section{break-inside:avoid}}
+@property --sweep {syntax:"<percentage>";inherits:false;initial-value:0%}
+.participation {display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.ring {--sweep:0%;width:116px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#24775d var(--sweep),#e8ede7 0);position:relative;transition:--sweep .75s ease-out}
+.ring::before {content:"";position:absolute;inset:12px;background:white;border-radius:50%}
+.ring strong {position:relative;font-size:1.55rem;font-variant-numeric:tabular-nums}
+.participation p {flex:1;min-width:110px}
+.histogram {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.hist-column {text-align:center;font-size:.84rem;font-variant-numeric:tabular-nums}
+.hist-track {display:flex;align-items:flex-end;height:96px;background:#f2f4ee;border-radius:6px;margin:4px auto;width:70%;overflow:hidden}
+.hist-fill,.bar-fill {display:block;background:#28775e;border-radius:4px;height:var(--size);width:100%;transform-origin:bottom}
+.hist-column b {display:block}
+.bar-track {background:#edf1ea;height:10px;border-radius:5px;overflow:hidden;margin-top:4px}
+.bar-fill {height:100%;width:var(--size);transform-origin:left;background:#38736a}
+#question-bars .bar-row:nth-child(2) .bar-fill {background:#9b846b}
+#question-bars .bar-row:nth-child(3) .bar-fill,#counts .bar-fill {background:#ad613f}
+#summary {margin-top:16px}
+@media(prefers-reduced-motion:no-preference){.hist-fill{animation:grow-y .65s ease-out}.bar-fill{animation:grow-x .65s ease-out}}
+@keyframes grow-y {from{transform:scaleY(0)}} @keyframes grow-x {from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.ring{transition:none}}
+@media print {.ring,.bar-track,.hist-track {print-color-adjust:exact}.hist-fill,.bar-fill{animation:none}}
 </style></head><body><main><h1 id="title">Dars yakunlandi</h1><p id="status" role="status"></p>
 <form id="survey" hidden><h2>Dars haqida fikringiz</h2><p>Ustoz javoblarni ismlarsiz ko‘radi.</p>
 <label for="rating">Mavzuni qay darajada tushundingiz?</label><select required id="rating"><option value="">Bahoni tanlang</option><option value="1">1 — tushunmadim</option><option value="2">2 — ozgina tushundim</option><option value="3">3 — qisman tushundim</option><option value="4">4 — asosan tushundim</option><option value="5">5 — to‘liq tushundim</option></select>
@@ -10,6 +30,8 @@ main:has(#report:not([hidden])){max-width:1020px}.metrics{display:grid;grid-temp
 <div id="report" hidden>
 <section><h2>Ustoz uchun dars xulosasi</h2><div class="metrics" id="metrics"></div><p id="summary"></p></section>
 <div class="report-grid">
+<section><h2>Talabalar ishtiroki</h2><div class="participation"><div id="response-ring" class="ring" aria-hidden="true"><strong id="response-percent"></strong></div><p id="response-caption"></p></div></section>
+<section><h2>Tushunish baholari</h2><p id="rating-caption"></p><div id="rating-chart" class="histogram"></div></section>
 <section><h2>Yozma savollar</h2><p id="activity"></p><div id="question-bars"></div></section>
 <section><h2>Talabalar nimada qiynaldi?</h2><p id="coverage"></p><div id="counts"></div><small>Ulushlar fikr bildirgan talabalar soniga nisbatan ko‘rsatilgan.</small></section>
 <section><h2>Qayta ko‘riladigan mavzular</h2><ul id="topic-counts"></ul></section>
