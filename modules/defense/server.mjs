@@ -1,14 +1,15 @@
 import http from 'node:http';
 import https from 'node:https';
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DefenseError, apply, fresh, minutes, publicState, preparePersonalRoom, joinJudge } from './model.mjs';
+import { DefenseError, apply, fresh, minutes, publicState, preparePersonalRoom, joinJudge, rights } from './model.mjs';
 import { signaling } from './signal.mjs';
 import { certificate } from './certificate.mjs';
-import { judgeAnalysisEnabled, reviewAnswer } from './ai-review.mjs';
+import { judgeAnalysisEnabled, reviewAnswer, refineCouncil } from './ai-review.mjs';
+import { materialEvidence, prepareCouncil } from './evidence.mjs';
 
 const base = dirname(fileURLToPath(import.meta.url));
 const publicDirectory = join(base, 'public');
@@ -257,7 +258,7 @@ function roomView(room, viewer, origin, expiry = assetLinkExpiry()) {
 function analyzeQuestion(room, question) {
   const reviewId = question.aiReview.id;
   const { id, answer, text } = question;
-  const input = {topic:room.state.title, question:text, answer, followUp:!question.parentQuestionId};
+  const input = {topic:room.state.title, question:text, answer, source:question.source, followUp:!question.parentQuestionId};
   void reviewAnswer(input).catch(() => ({status:'unavailable'})).then(review => {
     const updated = structuredClone(room.state);
     const target = updated.questions.find(item => item.id === id);
@@ -269,7 +270,7 @@ function analyzeQuestion(room, question) {
     if (review.followUp && !existing) {
       updated.questions.push({
         id:randomUUID(), text:review.followUp, author:target.author, authorId:target.authorId,
-        parentQuestionId:id, status:'pending', answer:'', createdAt:new Date().toISOString(),
+        parentQuestionId:id, source:target.source, status:'pending', answer:'', createdAt:new Date().toISOString(),
       });
     }
     updated.revision++;
@@ -278,7 +279,7 @@ function analyzeQuestion(room, question) {
   }).catch(error => console.error('AI hakam natijasi saqlanmadi:', error.message));
 }
 
-function uploadMaterial(payload) {
+function checkedMaterial(payload) {
   const { data, contentType } = payload;
   if (!assetTypes.has(contentType) || typeof data !== 'string' || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) {
     throw new DefenseError(400, 'PDF, PNG, JPG, WebP yoki matn faylini tanlang.');
@@ -293,11 +294,15 @@ function uploadMaterial(payload) {
     'text/plain': () => !buffer.includes(0),
   };
   if (!matches[contentType]()) throw new DefenseError(400, 'Fayl tanlangan formatga mos kelmaydi.');
+  return buffer;
+}
+function uploadMaterial(payload,buffer,evidence) {
+  const {contentType}=payload;
   const assetId = randomUUID();
   const rawName = typeof payload.fileName === 'string' ? payload.fileName.split(/[\\/]/).pop() : 'material';
   const fileName = rawName?.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160) || 'material';
   atomicWrite(join(assetDirectory, assetId), buffer);
-  return { assetId, fileName, contentType };
+  return { assetId, fileName, contentType,evidence };
 }
 
 function sendFile(req, res, file, contentType, cache = 'no-cache') {
@@ -432,11 +437,41 @@ async function handle(req, res) {
         action = {...data, action:'vote'};
         effectiveActor = {role:'chair', memberId:chair.id, name:chair.name};
       }
-      const next = apply(structuredClone(room.state), action, effectiveActor, payload=>{
-        const asset=uploadMaterial(payload);
-        room.assets?.add(asset.assetId);
-        return asset;
-      });
+      let next,generated;
+      if(data?.action==='prepare-council'){
+        if(!room.personal || actor.role!=='candidate')throw new DefenseError(403,'Savollarni himoyachi tayyorlaydi.');
+        const before=room.state;
+        if(!['presentation','council','questions','documents'].includes(before.phase))throw new DefenseError(409,'Savollarni ochiq himoyada tayyorlang.');
+        const signature=createHash('sha256').update(JSON.stringify([...before.slides,...before.documents].map(item=>[item.id,item.title,item.assetId,item.text||item.content]))).digest('hex');
+        if(before.councilReady && before.councilSignature===signature && (data.analyze!==true || before.councilMode==='gemini'))return json(res,roomView(room,actor,origin));
+        next=structuredClone(before);
+        for(const material of [...next.slides,...next.documents]){
+          if(material.evidence || !material.assetId || !['application/pdf','text/plain'].includes(material.contentType))continue;
+          try{material.evidence=await materialEvidence(readFileSync(join(assetDirectory,material.assetId)),material.contentType,Boolean(material.text||material.content));}
+          catch{}
+        }
+        generated=prepareCouncil(next);
+        next.councilSignature=signature;
+        if(data.analyze===true && judgeAnalysisEnabled){
+          const refined=await refineCouncil(generated).catch(()=>[]);
+          for(const [index,question] of generated.entries())if(refined[index])question.text=refined[index];
+          next.councilMode=refined.length?'gemini':'source';
+        }else next.councilMode='source';
+        if(room.state.revision!==before.revision)throw new DefenseError(409,'Himoya holati yangilandi. Savollarni qayta tayyorlang.');
+        next.councilReady=true;
+      }else{
+        let buffer,evidence;
+        if(data?.data && /^(add|update)(Slide|Document)$/.test(data.action)){
+          if(!rights(actor).editMaterials || room.state.phase==='voting' || room.state.phase==='result')throw new DefenseError(403,'Materialni hozir o‘zgartirib bo‘lmaydi.');
+          buffer=checkedMaterial(data);
+          evidence=await materialEvidence(buffer,data.contentType,Boolean((data.text||data.content)?.trim()));
+        }
+        next=apply(structuredClone(room.state), action, effectiveActor, payload=>{
+          const asset=uploadMaterial(payload,buffer,evidence);
+          room.assets?.add(asset.assetId);
+          return asset;
+        });
+      }
       const answered = room.personal && data?.action === 'answer' && next.questions.find(
         question => question.id === data.id && next.aiJudges?.some(judge => judge.id === question.authorId),
       );

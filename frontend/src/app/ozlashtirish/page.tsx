@@ -9,7 +9,7 @@ export default function PracticePage() {
   return <main className="practice-desk">
     <nav><BrandLink className="practice-brand" /><a href="/#laboratoriyalar"><ArrowLeft size={16} /> Laboratoriyalar</a></nav>
     <header><BookOpen size={32} aria-hidden="true" /><h1>O‘zlashtirish</h1>
-      <p>Matn, PDF yoki TXT yuklang. Manba bo‘yicha savol bering va o‘zingizni mashq bilan tekshiring.</p>
+      <p>Matn kiriting yoki PDF, DOCX va TXT yuklang. Manba bo‘yicha savol bering va o‘zingizni mashq bilan tekshiring.</p>
     </header>
     <PracticeLab />
   </main>;

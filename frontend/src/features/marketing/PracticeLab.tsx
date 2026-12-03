@@ -1,5 +1,6 @@
 "use client";
 
+import { FileText, Upload, Send, BookOpen } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 type Reply = { message: string; quotes?: string[]; item?: number; correct?: boolean; mode?: "gemini" | "local" | "fallback"; notice?: string };
@@ -22,6 +23,8 @@ export function PracticeLab() {
   const [fileName,setFileName]=useState("");
   const [task,setTask]=useState("");
   const [useAi,setUseAi]=useState(false);
+  const retry = useRef<(() => Promise<void>) | null>(null);
+  const inFlight = useRef(false);
 
   const history = useRef<HTMLDivElement>(null);
   useEffect(() => { if (history.current) history.current.scrollTop = history.current.scrollHeight; }, [turns]);
@@ -29,13 +32,13 @@ export function PracticeLab() {
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("manba");
     const key = "saboqchi-practice-v1:" + (id || "local");
-    let saved: {source:string;active:string;input:string;turns:Turn[];quiz?:number;next?:number;score?:typeof score;sharedLink?:string} | undefined;
+    let saved: {source:string;active:string;input:string;turns:Turn[];quiz?:number;next?:number;score?:typeof score;sharedLink?:string;fileName?:string} | undefined;
     try { saved=JSON.parse(localStorage.getItem(key) || "null") || undefined; } catch { /* storage unavailable */ }
     const restore = () => {
       if (!saved) return;
       setSource(saved.source || "");setActive(saved.active || "");setInput(saved.input || "");
       setTurns(Array.isArray(saved.turns) ? saved.turns : []);setQuiz(saved.quiz);
-      setScore(saved.score || {correct:0,incorrect:0});setSharedLink(saved.sharedLink || "");
+      setScore(saved.score || {correct:0,incorrect:0});setSharedLink(saved.sharedLink || "");setFileName(saved.fileName || "");
       nextQuiz.current=saved.next || 0;
     };
     if (!id) { restore();setStorageKey(key);return; }
@@ -62,12 +65,13 @@ export function PracticeLab() {
 
   useEffect(()=>{
     if(!storageKey)return;
-    try {localStorage.setItem(storageKey,JSON.stringify({source,active,input,turns,quiz,next:nextQuiz.current,score,sharedLink}));}
+    try {localStorage.setItem(storageKey,JSON.stringify({source,active,input,turns,quiz,next:nextQuiz.current,score,sharedLink,fileName}));}
     catch { /* The current session can continue without persistent storage. */ }
-  },[storageKey,source,active,input,turns,quiz,score,sharedLink]);
+  },[storageKey,source,active,input,turns,quiz,score,sharedLink,fileName]);
 
   function start(event: FormEvent) {
     event.preventDefault();
+    retry.current=null;
     if (source.trim().length < 10) {
       setError("Kamida 10 belgili manba kiriting.");
       return;
@@ -104,7 +108,8 @@ export function PracticeLab() {
 
   async function send(kind: "question" | "quiz" | "check") {
     const value = kind === "quiz" ? "Mashq tuzish" : input.trim();
-    if (!active || !value || working) return;
+    if (!active || !value || working || inFlight.current) return;
+    inFlight.current=true;retry.current=null;
     const askGemini=kind==="question" && useAi;
     setWorking(true);
     setTask(kind==="quiz"?"Mashq tuzilmoqda…":kind==="check"?"Javob tekshirilmoqda…":askGemini?"Gemini manbani tahlil qilmoqda…":"Manba tekshirilmoqda…");
@@ -113,10 +118,11 @@ export function PracticeLab() {
       const response = await fetch("/api/laboratoriya/ozlashtirish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: active, message: value, kind, use_ai: askGemini, item: kind === "quiz" ? nextQuiz.current : quiz }),
+        body: JSON.stringify({ source: active, message: value, kind, use_ai: askGemini, item: kind === "quiz" ? nextQuiz.current : quiz,
+          history: kind === "question" ? turns.slice(-8).map(({role,message})=>({role,message:message.slice(0,1000)})) : [] }),
         signal: AbortSignal.timeout(askGemini?47000:8000),
       });
-      const answer = await response.json();
+      const answer = await response.json().catch(()=>({}));
       if (!response.ok) throw Error(answer.error || "Mashqni bajarib bo‘lmadi.");
       setTurns(current => [...current.slice(-38), { role: "user", message: value }, { role: "assistant", ...answer }]);
       if (kind === "quiz") {
@@ -128,35 +134,53 @@ export function PracticeLab() {
       }
       setInput("");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Mahalliy serverga ulanib bo‘lmadi.");
+      retry.current=()=>send(kind);
+      setError(error instanceof TypeError || error instanceof DOMException ? "Aloqa uzildi yoki javob kechikdi. Savolingiz saqlandi." : error instanceof Error ? error.message : "Mahalliy serverga ulanib bo‘lmadi.");
     } finally {
-      setWorking(false);setTask("");
+      inFlight.current=false;setWorking(false);setTask("");
     }
+  }
+
+  async function upload(file: File) {
+    if(inFlight.current || working)return;
+    inFlight.current=true;retry.current=null;setWorking(true);setError("");setFileNotice("");setTask("Fayl o‘qilmoqda…");
+    try {
+      const extension=file.name.split('.').at(-1)?.toLowerCase();
+      if(!file.size)throw Error("Tanlangan fayl bo‘sh.");
+      if(file.size>10_000_000)throw Error("Fayl hajmi 10 MB dan oshmasligi kerak.");
+      let truncated=false;
+      let value:string;
+      if(extension==='pdf')value=await (await import("@/shared/media/read-pdf")).readPdf(file,()=>{truncated=true;});
+      else if(extension==='docx'){
+        const response=await fetch('/api/laboratoriya/ozlashtirish/fayl',{method:'POST',body:file,signal:AbortSignal.timeout(16000),
+          headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw Error(data.error||'DOCX faylini o‘qib bo‘lmadi.');
+        value=data.source;truncated=Boolean(data.truncated);
+      }else if(extension==='txt'){
+        const bytes=await file.arrayBuffer();
+        try{value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('TXT faylini UTF-8 formatida saqlang.');}
+        if(value.includes('\0'))throw Error('TXT faylida o‘qib bo‘lmaydigan belgilar bor.');
+      }else throw Error('PDF, DOCX yoki TXT faylini tanlang.');
+      if(typeof value!=='string' || value.trim().length<10)throw Error('Faylda o‘qiladigan matn yetarli emas.');
+      setSource(value.slice(0,24000));setFileName(file.name);
+      setFileNotice(truncated || value.length>24000?"Manbaning birinchi qismi yuklandi. Keyingi bo‘limni alohida yuklashingiz mumkin.":"Fayl matni yuklandi.");
+    }catch(error){
+      if(error instanceof TypeError || error instanceof DOMException){retry.current=()=>upload(file);setError('Fayl yuklanmadi. Aloqani tekshirib, qayta urining.');}
+      else setError(error instanceof Error?error.message:'Faylni o‘qib bo‘lmadi.');
+    }finally{inFlight.current=false;setWorking(false);setTask('');}
   }
 
   return (
     <div className="lab-practice">
       <form noValidate onSubmit={start} className="lab-source">
-        <label htmlFor="practice-source">O‘zlashtirish manbasi</label>
-        <textarea id="practice-source" value={source} onChange={event => setSource(event.target.value)} maxLength={24000} rows={6} placeholder="O‘rganiladigan matnni kiriting" />
-        <label className="lab-upload"><span>Faylni tanlash</span><small>{fileName || "PDF yoki TXT · Fayl tanlanmagan"}</small>
-          <input type="file" aria-label="PDF yoki TXT yuklash" accept=".pdf,application/pdf,.txt,text/plain" disabled={working} onChange={async event => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            setFileName(file.name);setWorking(true);
-            setError("");
-            setFileNotice("");
-            try {
-              if (file.size > 10_000_000) throw Error("10 MB dan kichik fayl tanlang.");
-              let truncated=false;
-              const value = file.name.toLowerCase().endsWith(".pdf") ? await (await import("@/shared/media/read-pdf")).readPdf(file,()=>{truncated=true;}) : await file.text();
-              setSource(value.slice(0,24000));
-              setFileNotice(truncated || value.length>24000
-                ? "Material qisqartirildi. Mashq faqat maydonda ko‘rsatilgan matnga asoslanadi. Keyingi bo‘limni alohida yuklashingiz mumkin."
-                : "Fayl matni yuklandi.");
-            } catch (error) {
-              setError(error instanceof Error ? error.message : "Faylni o‘qib bo‘lmadi.");
-            } finally { setWorking(false); }
+        <label className="lab-source-title" htmlFor="practice-source"><FileText size={22} aria-hidden="true" /> O‘zlashtirish manbasi</label>
+        <textarea id="practice-source" value={source} onChange={event => setSource(event.target.value)} disabled={working} maxLength={24000} rows={6} placeholder="O‘rganiladigan matnni kiriting" />
+        <label className="lab-upload" onDragOver={event=>event.preventDefault()} onDrop={event=>{
+          event.preventDefault();const file=event.dataTransfer.files[0];if(file)void upload(file);
+        }}><Upload size={21} aria-hidden="true" /><span>Faylni tanlash</span><small>{fileName || "PDF, DOCX, TXT · 10 MB gacha"}</small>
+          <input type="file" aria-label="Manba faylini yuklash" accept=".pdf,.docx,.txt" disabled={working} onChange={event=>{
+            const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(file)void upload(file);
           }} />
         </label>
         <p role="status">{fileNotice}</p>
@@ -172,7 +196,7 @@ export function PracticeLab() {
         </div>}
       </form>
       <div className="lab-conversation">
-        <h2>Manba bilan suhbat</h2>
+        <h2><BookOpen size={22} aria-hidden="true" /> Manba bilan suhbat</h2>
         <p className="lab-score" aria-live="polite">To‘g‘ri: {score.correct} · Xato urinish: {score.incorrect}</p>
         <div className="lab-messages" ref={history} role="log" aria-label="O‘zlashtirish suhbati">
           {!turns.length && <p>Manbani kiriting, keyin shu material bo‘yicha savol bering yoki mashq bajaring.</p>}
@@ -188,13 +212,13 @@ export function PracticeLab() {
             {useAi && <small>Javob uchun savol va manba matni Google Gemini xizmatiga yuboriladi.</small>}
           </div>}
           <div className="lab-actions">
-            <button className="landing-button landing-button-light" disabled={!active || !input.trim() || working}>{quiz === undefined ? "Yuborish" : "Tekshirish"}</button>
+            <button className="landing-button landing-button-light" disabled={!active || !input.trim() || working}><Send size={16} aria-hidden="true" />{quiz === undefined ? "Yuborish" : "Tekshirish"}</button>
             <button className="landing-button" type="button" disabled={!active || working || quiz!==undefined} onClick={() => void send("quiz")}>Mashq tuzish</button>
             {quiz!==undefined && <button type="button" disabled={working} onClick={()=>{setQuiz(undefined);setInput("");}}>Mashqni o‘tkazish</button>}
           </div>
         </form>
       </div>
-      {error && <p className="lab-error" role="alert">{error}</p>}
+      {error && <div className="lab-error" role="alert"><p>{error}</p>{retry.current && <button type="button" disabled={working} onClick={()=>void retry.current?.()}>Qayta urinish</button>}</div>}
     </div>
   );
 }

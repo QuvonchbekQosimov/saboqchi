@@ -60,7 +60,7 @@ function entrance(){
   renderAiJudges('entrance');
   const target=$('stage');
   target.innerHTML=`<section class="glass role-entrance"><h1>Himoyani boshlash</h1>
-    <p>Metodika va natijalar bo‘yicha himoyani mashq qiling. AI tahlili mavjud bo‘lsa, hakam javobingizga mos fikr va qo‘shimcha savol beradi.</p>
+    <p>Dissertatsiya matni yoki PDFni qo‘shing. Kengash savollarini manba bilan ko‘rib, javoblaringiz asosida mashq qiling.</p>
     <form id="new-defense" class="form-stack">
     <label class="field">Himoyachining ismi<input name="name" required maxlength="100" autocomplete="name"></label>
     <label class="field">Himoya mavzusi<input name="title" required maxlength="250"></label>
@@ -88,7 +88,7 @@ function entrance(){
   };
 }
 
-let candidateView, councilPreview;
+let candidateView, councilPreview, recognition, spokenQuestion;
 let state, stateETag, signature, busy = false, selectedDocument, selectedQuestion, feedbackTimer, dialogFeedbackTimer;
 let connected = false;
 let dialogContext = 'page';
@@ -145,7 +145,8 @@ function setConnected(value) {
 }
 async function api(url, data, keepalive = false) {
   if(!basePath && url.startsWith('/laboratoriyalar/himoya/'))url=url.slice('/laboratoriyalar/himoya'.length);
-  const opts = {headers:new Headers(headers),cache:'no-store',keepalive,signal:AbortSignal.timeout(6000)};
+  const timeout=data?.data || data?.action==='prepare-council'?22000:6000;
+  const opts = {headers:new Headers(headers),cache:'no-store',keepalive,signal:AbortSignal.timeout(timeout)};
   const stateRequest = !data && url.endsWith('/api/state');
   if (stateRequest && stateETag) opts.headers.set('If-None-Match', stateETag);
   if (data) {
@@ -160,7 +161,7 @@ async function api(url, data, keepalive = false) {
     throw new Error('Serverga ulanib bo‘lmadi. Ulanishni tekshiring.');
   }
   if (stateRequest && response.status === 304) return null;
-  const result = await response.json();
+  const result = await response.json().catch(()=>({}));
   if (!response.ok) throw Object.assign(new Error(result.error || 'Amal bajarilmadi.'),{status:response.status});
   if (stateRequest) stateETag = response.headers.get('ETag');
   return result;
@@ -335,18 +336,23 @@ function activeQuestion() {
 function questionView() {
   const active = activeQuestion();
   const author = active && byId(state.members, active.authorId);
+  const tools=personalId && state.viewer?.role==='candidate' ? `<div class="council-actions">${button('Manbadan savollar tayyorlash','prepare-council',{kind:'primary'})}${button('Mashq xulosasi','practice-summary')}</div>` : '';
   const questionIndex = active ? state.questions.indexOf(active) + 1 : 0;
   const available = permissions();
   return `<div class="layout questions-stage">
     <section class="question-focus">
       <article class="glass question-feature pin-card">${active ? `<div class="split-actions"><span class="badge">${icon('pin')} Tanlangan savol · ${questionIndex} / ${state.questions.length}</span><span class="badge ${active.status==='pending'?'warn':'done'}">${esc(statusLabel[active.status] || active.status)}</span></div>
-        <h2 class="question-text">${esc(active.text)}</h2>${active.answer?`<p class="subtle question-text">Javob: ${esc(active.answer)}</p>`:''}`
+        <h2 class="question-text">${esc(active.text)}</h2>${questionSource(active)}${button('Savolni eshitish','speak-question',{id:active.id})}${active.answer?`<p class="subtle question-text">Javob: ${esc(active.answer)}</p>`:''}`
         : empty('message','Savollar navbati bo‘sh','Kengash a’zolari yoki opponentlar bergan savollar shu yerda ko‘rinadi.', available.ask ? button('Savol berish','question-new',{kind:'primary',symbol:'plus'}) : '')}</article>
       <div class="question-pair">${author ? memberTile(author, {clickable:true, speaking:active.status==='pending', showIcons:true}) : `<div class="tile feature-empty">${active ? esc(active.author || 'Savol beruvchi') : 'Savol beruvchi'}</div>`}${candidateTile({clickable:true, showIcons:true})}</div>
     </section>
-    <aside class="glass panel queue-panel">${panelHead('Savollar navbati','',available.ask ? button('Savol berish','question-new',{symbol:'plus'}) : '')}
+    <aside class="glass panel queue-panel">${panelHead('Savollar navbati','',available.ask ? button('Savol berish','question-new',{symbol:'plus'}) : '')}${tools}
       <div class="queue-list">${state.questions.length ? state.questions.map(q => questionRow(q, q.id === active?.id)).join('') : '<p class="subtle">Navbat hali bo‘sh.</p>'}</div>
     </aside></div>`;
+}
+function questionSource(q){
+  const s=q.source;
+  return s?`<blockquote class="defense-evidence"><strong>${esc(s.material)}${s.page?' · '+s.page+'-sahifa':''}</strong><p>${esc(s.quote)}</p></blockquote>`:'';
 }
 function questionRow(q, isPinned = false) {
   const available = permissions();
@@ -485,6 +491,8 @@ function renderAiJudges(phase){
   const judges=$('ai-judges');
   const practice = personalId && state?.viewer?.role === 'candidate' && phase === 'questions';
   judges.hidden = phase !== 'entrance' && !practice;
+  const valid=new Set((state?.aiJudges||[]).map(judge=>judge.id));
+  if(practice)for(const tile of judges.querySelectorAll('[data-ai]'))if(!valid.has(tile.dataset.ai))tile.remove();
   if (judges.hidden) {
     judges.replaceChildren();
     return;
@@ -512,7 +520,7 @@ function renderAiJudges(phase){
       }
       if (question && control) control.dataset.id = question.id;
       const video=tile.querySelector('video');
-      const speaking=current?.status==='pending' && current.authorId===person.id;
+      const speaking=current?.id===spokenQuestion && current.authorId===person.id;
       const clip=window.defenseSampleClips[person.clip][speaking?'speaking':'idle'];
       const src=basePath+'/media/judge-preview/'+clip;
       if(video.getAttribute('src')!==src){video.src=src;video.play().catch(()=>{});}
@@ -590,9 +598,12 @@ function paintChat(){
 function applyState(next) {
   if (!next || typeof next.phase !== 'string') return;
   const oldPhase = state?.phase;
-  if(oldPhase && oldPhase!==next.phase)candidateView=undefined;
   if(state && next.revision < state.revision)return;
+  if(oldPhase && oldPhase!==next.phase){candidateView=undefined;saveCandidateView();}
   state = next;
+  if(!oldPhase && state.viewer?.role==='candidate' && ['presentation','council','questions','documents'].includes(state.phase)){
+    try{const saved=sessionStorage.getItem(storageKey+':view');if(['presentation','council','questions','documents'].includes(saved))candidateView=saved;}catch{}
+  }
   paintChat();
   if(next.phase==='voting' && $('room-send') && $('dialog').open)$('dialog').close();
   const {timer, ...stable} = state;
@@ -606,16 +617,21 @@ function applyState(next) {
   if (oldPhase !== state.phase) window.defenseMedia?.setAllowed(state.phase!=='result' && !(state.phase === 'voting' && state.viewer?.role === 'candidate'));
   tick();
 }
+function saveCandidateView(){try{sessionStorage.setItem(storageKey+':view',candidateView||'');}catch{}}
 function startPolling() {
+  let refreshing=false,timer,failures=0;
   async function refresh() {
-    if (!busy) {
+    if(refreshing)return;
+    clearTimeout(timer);
+    refreshing=true;
+    if (!busy && navigator.onLine) {
       try {
         applyState(await api('/laboratoriyalar/himoya/api/state'));
         if (!state) throw new Error('Sinf holati olinmadi.');
         setConnected(true);
-        $('error-banner').hidden = true;
+        $('error-banner').hidden = true;failures=0;
       } catch (error) {
-        setConnected(false);
+        setConnected(false);failures++;
         if (!state || error.status===401) {
           if(error.status===401){window.defenseMedia?.stop();$('dock').hidden=true;$('phase-nav').hidden=true;$('settings').hidden=true;}
           $('error-banner').textContent = error.message;
@@ -624,8 +640,11 @@ function startPolling() {
         }
       }
     }
-    window.setTimeout(refresh, 1200);
+    refreshing=false;
+    if(navigator.onLine)timer=window.setTimeout(refresh,Math.min(8000,1200*2**Math.min(failures,3)));
   }
+  addEventListener('online',refresh);
+  addEventListener('offline',()=>{clearTimeout(timer);setConnected(false);});
   refresh();
   window.setInterval(tick, 250);
 }
@@ -706,7 +725,8 @@ function questionEditor(id) {
     const q = byId(state.questions, id);
     openDialog('Savolga javob', `<p class="question-text">${esc(q.text)}</p><form class="form-stack dialog-section" data-form="answer" novalidate>
       <input type="hidden" name="id" value="${esc(id)}"><label class="field">Javob<textarea name="answer" required maxlength="8000">${esc(q.answer || '')}</textarea></label>
-      ${state.judgeAnalysisEnabled && state.aiJudges?.some(judge=>judge.id===q.authorId) ? '<label class="analysis-choice"><input type="checkbox" name="analyze" checked> Javobni Gemini orqali tahlil qilish</label><small>Tahlil uchun mavzu, savol va javob Google Gemini xizmatiga yuboriladi.</small>' : ''}
+      ${button('Mikrofonda javob berish','dictate-answer')}<p class="subtle" id="defense-dictation" role="status"></p>
+      ${state.judgeAnalysisEnabled && state.aiJudges?.some(judge=>judge.id===q.authorId) ? '<label class="analysis-choice"><input type="checkbox" name="analyze" checked> Javobni Gemini orqali tahlil qilish</label><small>Tahlil uchun mavzu, savol, manba parchasi va javob Google Gemini xizmatiga yuboriladi.</small>' : ''}
       ${submit('Javobni yuborish')}</form>`);
     return;
   }
@@ -720,6 +740,43 @@ function questionEditor(id) {
     ${!me.memberId ? `<label class="field">A’zo<select name="author" required>${list.map(m=>`<option value="${esc(m.id)}">${esc(m.name)} (${esc(roles[m.role])})</option>`).join('')}</select></label>` : ''}
     <label class="field">Savol<textarea name="text" required maxlength="4000" placeholder="Dissertatsiya bo‘yicha savolingizni yozing…"></textarea></label>${submit('Navbatga qo‘shish')}</form>`);
 }
+function dictateAnswer(){
+  const notice=$('defense-dictation');
+  const field=$('dialog-content').querySelector('textarea[name=answer]');
+  if(recognition){recognition.stop();return;}
+  const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!Recognition){notice.textContent='Brauzer ovozni yozuvga aylantirishni qo‘llamaydi. Javobni yozing.';return;}
+  let failure=false;
+  const recognizer=new Recognition();
+  recognition=recognizer;recognizer.lang='uz-UZ';recognizer.continuous=true;
+  recognizer.onresult=event=>{
+    for(let i=event.resultIndex;i<event.results.length;i++)if(event.results[i].isFinal){
+      const piece=event.results[i][0].transcript.trim();
+      field.value=[field.value.trim(),piece].filter(Boolean).join(' ').slice(0,8000);
+    }
+  };
+  recognizer.onerror=event=>{
+    failure=true;
+    notice.textContent=event.error==='not-allowed'?'Mikrofonga ruxsat bering yoki javobni yozing.':'Ovozni yozuvga aylantirib bo‘lmadi. Javobni yozishingiz mumkin.';
+  };
+  recognizer.onend=()=>{if(recognition===recognizer)recognition=null;if(!failure)notice.textContent='Matnni tekshirib yuboring.';};
+  try{notice.textContent='Tinglanmoqda. To‘xtatish uchun tugmani qayta bosing.';recognizer.start();}
+  catch{recognition=null;notice.textContent='Mikrofonni ishga tushirib bo‘lmadi. Javobni yozing.';}
+}
+function speakQuestion(id){
+  const q=byId(state.questions,id);
+  if(!q || !window.speechSynthesis)return feedback('Bu brauzerda ovozli o‘qish mavjud emas.');
+  if(spokenQuestion===id){speechSynthesis.cancel();spokenQuestion=null;renderAiJudges(document.body.dataset.phase);return;}
+  const voice=speechSynthesis.getVoices().find(item=>item.lang.toLowerCase().startsWith('uz'));
+  if(!voice)return feedback('Qurilmada o‘zbekcha o‘qish ovozi mavjud emas. Savol matni ko‘rinib turibdi.');
+  speechSynthesis.cancel();
+  const speech=new SpeechSynthesisUtterance(q.text);
+  speech.voice=voice;speech.lang=voice.lang;
+  const finish=()=>{if(spokenQuestion===id){spokenQuestion=null;renderAiJudges(document.body.dataset.phase);}};
+  speech.onend=finish;speech.onerror=()=>{finish();feedback('Savolni ovozli o‘qib bo‘lmadi.');};
+  spokenQuestion=id;renderAiJudges(document.body.dataset.phase);speechSynthesis.speak(speech);
+}
+addEventListener('pagehide',()=>{if(spokenQuestion)window.speechSynthesis?.cancel();recognition?.abort();});
 function timerDialog() {
   const t = state.timer;
   const seconds = Math.round(t.duration ?? Number(t.remainingMs) / 1000);
@@ -849,7 +906,11 @@ async function submitted(form, start=false) {
     }
     default: return false;
   }
-  if (!await perform(command)) return false;
+  const save=form.querySelector('button[type=submit]');
+  if(save)save.disabled=true;
+  const saved=await perform(command);
+  if(save)save.disabled=false;
+  if(!saved)return false;
   if (form.dataset.form === 'setup') setupDraft = null;
   if (start) return perform({action:'setPhase', phase:'presentation'});
   if (form.closest('#dialog')) {
@@ -1010,18 +1071,41 @@ async function route(action, id) {
       else render();
       return;
     }
+    case 'prepare-council':
+      openDialog('Manbadan savollar tayyorlash',`<div class="form-stack"><p>Kengash a’zolari dissertatsiyadagi dalillar bo‘yicha savol beradi.</p>
+      ${state.judgeAnalysisEnabled?'<label class="analysis-choice"><input type="checkbox" id="council-ai"> Manba parchalarini Gemini bilan tahlil qilish</label><small>Faqat savolga kerakli parchalar Gemini xizmatiga yuboriladi.</small>':''}
+      ${button('Savollarni tayyorlash','confirm-council',{kind:'primary'})}</div>`);
+      return;
+    case 'confirm-council': {
+      const control=$('dialog-content').querySelector('[data-action=confirm-council]');
+      control.disabled=true;feedback('Manba tahlil qilinmoqda…');
+      if(await perform({action:'prepare-council',analyze:Boolean($('council-ai')?.checked)})){
+        selectedQuestion=state.pinnedQuestionId;$('dialog').close();render();
+      }else control.disabled=false;
+      return;
+    }
+    case 'practice-summary': {
+      const items=state.questions.filter(question=>question.source || question.aiReview?.status==='ready');
+      const answered=items.filter(question=>question.answer).length;
+      openDialog('Dalilli himoya xulosasi',`<p>${answered} / ${items.length} savolga javob berildi.</p>${items.length?items.map(question=>
+        `<article class="question-row"><strong>${esc(question.author)}</strong><p>${esc(question.text)}</p>${questionSource(question)}
+        <p>${question.answer?esc(question.answer):'Javob kutilmoqda.'}</p>${judgeReview(question.aiReview)}</article>`).join(''):'<p>Hisobot uchun material asosida savollar tayyorlang.</p>'}`,true);
+      return;
+    }
+    case 'dictate-answer': dictateAnswer(); return;
+    case 'speak-question': speakQuestion(id); return;
     case 'question-new': questionEditor(); return;
     case 'question-answer': questionEditor(id); return;
     case 'ai-question':
       if (!personalId || state.viewer?.role !== 'candidate' || ['setup','voting','result'].includes(state.phase)) return;
-      candidateView = 'questions'; selectedQuestion = id; render();
+      candidateView = 'questions'; selectedQuestion = id; saveCandidateView();render();
       $('stage').scrollIntoView({block:'start'});
       return;
     case 'question-resolve': await perform({action:'resolve', id}); return;
     case 'phase':
       if(state.phase==='voting' && permissions().moderate){councilPreview=id==='voting'?null:id;render();return;}
       if(state.viewer?.role==='candidate'){
-        if(!['setup','voting','result'].includes(state.phase) && ['presentation','council','questions','documents'].includes(id)){candidateView=id;render();}
+        if(!['setup','voting','result'].includes(state.phase) && ['presentation','council','questions','documents'].includes(id)){candidateView=id;saveCandidateView();render();}
       }else if(state.phase!==id)await perform({action:'setPhase',phase:id});
       return;
     case 'phase-council': return route('phase','council');
@@ -1104,6 +1188,7 @@ document.addEventListener('submit', e => {
 });
 $('settings').addEventListener('click', settingsView);
 $('dialog-close').addEventListener('click', () => $('dialog').close());
+$('dialog').addEventListener('close',()=>recognition?.abort());
 $('fullscreen').addEventListener('click', async () => {
   try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
   catch { feedback('Brauzer to‘liq ekran rejimini ocholmadi.'); }

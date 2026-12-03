@@ -1,6 +1,9 @@
 """Source-grounded practice and shared material."""
 import re
-from asyncio import Semaphore, TimeoutError, wait_for
+from asyncio import Semaphore, TimeoutError, timeout
+from io import BytesIO
+from xml.etree import ElementTree
+from zipfile import BadZipFile, ZipFile
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from sqlite3 import connect
@@ -17,11 +20,16 @@ from ...application.access.service import RateLimited
 from ...application.ai_provider import ProviderError
 from .account_router import ACCOUNT_COOKIE
 from .errors import NO_CACHE, RequestError
-from .requests import read_json
+from .requests import bounded_body, read_json
 
 router = APIRouter()
 practice_workers = Semaphore(4)
 STOP = {"bu", "va", "bilan", "uchun", "nima", "qanday", "haqida", "degani", "nega", "shu", "qaysi", "asosida", "tushuntiring", "izohlang"}
+
+
+class ContextTurn(BaseModel):
+    role: str = Field(pattern=r"^(user|assistant)$")
+    message: str = Field(max_length=1000)
 
 
 class PracticeTurn(BaseModel):
@@ -30,6 +38,7 @@ class PracticeTurn(BaseModel):
     kind: str = Field(default="question", pattern=r"^(question|quiz|check)$")
     item: int = Field(default=0, ge=0, le=24000)
     use_ai: bool = False
+    history: list[ContextTurn] = Field(default_factory=list, max_length=8)
 
 
 def account_quota(account_id: str):
@@ -90,6 +99,9 @@ def reply(data: PracticeTurn):
         key = re.search(r"[\w‘’'-]{5,}", quote)
         matched = bool(query & (words(key[0]) if key else words(quote)))
         return {"message": "Manbadagi ibora javobingizda bor." if matched else "Javobni manbadagi ibora bilan solishtiring.", "quotes": [quote], "correct": matched}
+    if data.history and (not query or re.search(r"\b(buni|shuni|yuqoridagi|oldingi|soddaroq|batafsil|misol)\b", data.message.casefold())):
+        previous = next((turn.message for turn in reversed(data.history) if turn.role == 'user'), '')
+        query |= words(previous)
     ranked = sorted(enumerate(source), key=lambda pair: (-len(query & words(pair[1])), pair[0]))
     quotes = [quote for _, quote in ranked if query & words(quote)][:3]
     return {"message": "Savolga mos manba parchalari." if quotes else "Berilgan manbada savolga mos parcha topilmadi. Manbadagi kalit so‘z bilan savol bering.", "quotes": quotes}
@@ -121,13 +133,48 @@ async def material_practice(request: Request):
         await permit(request, "practice-ai-guest", 5, 100, 86400)
     source = passages(data.source)
     try:
-        async with practice_workers:
-            answer = await wait_for(provider(source, data.message), 43)
+        async with timeout(36), practice_workers:
+            answer = await provider(source, data.message, [turn.model_dump() for turn in data.history])
     except (ProviderError, TimeoutError):
         return JSONResponse({**local, "mode": "fallback", "notice": "Gemini javobi hozir mavjud emas. Mahalliy qidiruv ishlatildi."}, headers=NO_CACHE)
     references = [source[i] for i in dict.fromkeys(answer.passages) if 0 <= i < len(source)]
     message = answer.answer if references else "Savolga javob berish uchun bu manbada yetarli ma’lumot topilmadi."
     return JSONResponse({"message": message, "quotes": references, "mode": "gemini"}, headers=NO_CACHE)
+
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+MAX_SOURCE = 24000
+
+
+def extract_docx(payload):
+    try:
+        with ZipFile(BytesIO(payload)) as archive:
+            path = "word/document.xml"
+            with archive.open(path) as document:
+                xml = document.read(5_000_001)
+            if len(xml) > 5_000_000:
+                raise RequestError("DOCX hujjatining matn qismi juda katta.", 413)
+            xml_text = xml.decode('utf-16' if xml.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+            if '\x00' in xml_text or re.search(r"<!\s*(DOCTYPE|ENTITY)", xml_text, re.I):
+                raise RequestError("DOCX ichidagi matn formati qo‘llanmaydi.", 422)
+            root = ElementTree.fromstring(xml_text)
+    except (BadZipFile, RuntimeError, KeyError, ValueError, ElementTree.ParseError, NotImplementedError, OSError) as error:
+        raise RequestError("DOCX faylini o‘qib bo‘lmadi. Word formatida qayta saqlang.", 422) from error
+    body = root.find(WORD + "body")
+    paragraphs = [] if body is None else ["".join(node.text or "" for node in paragraph.iter(WORD + "t"))
+                                          for paragraph in body.iter(WORD + "p")]
+    source = "\n".join(part for part in paragraphs if part.strip()).strip()
+    if len(source) < 10:
+        raise RequestError("DOCX ichida o‘qiladigan matn yetarli emas.", 422)
+    return {"source": source[:MAX_SOURCE], "truncated": len(source) > MAX_SOURCE}
+
+
+@router.post("/laboratoriya/ozlashtirish/fayl")
+async def practice_file(request: Request):
+    await permit(request, "practice-file", 24, 120)
+    payload = await bounded_body(request, DOCX, 10_000_000, "Fayl hajmi 10 MB dan oshmasligi kerak.")
+    return JSONResponse(await run_in_threadpool(extract_docx, payload), headers=NO_CACHE)
 
 
 class SharedSource(BaseModel):

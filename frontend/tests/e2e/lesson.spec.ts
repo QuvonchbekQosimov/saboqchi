@@ -1,5 +1,33 @@
 import { test, expect } from "@playwright/test";
 
+test("DOCX practice keeps source context, retries failures, and fits 390px", async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/ozlashtirish");
+  const upload=page.getByLabel("Manba faylini yuklash");
+  await upload.setInputFiles({name:"empty.txt",mimeType:"text/plain",buffer:Buffer.alloc(0)});
+  await expect(page.locator(".lab-error")).toContainText("fayl bo‘sh");
+  await upload.setInputFiles({name:"fotosintez.docx",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer:Buffer.from("UEsDBBQAAAAIAIAmg12jDmD1uwAAABsBAAARAAAAd29yZC9kb2N1bWVudC54bWxtkDFuwzAMRa9C5ABW0KGD4XrsGbrSliKzkUiHouKopy8UoGiHLu9v73/86Ri9rDUHNnjkxGU83k6b2T46V9YtZCyD7IEfOV1EM1oZRKM7RP2usoZSiGNO7uV8fnUZiU/zdIyL+NZz79AOm9/FpBBb+IIr6iKMBsiRvJKHO8KtNikbcFWChRIyLBIT3eATFZvwMLmu6dQnn/K/DR9JVC6UEjTRGhNdIXDQSA0LMUGrhp7+87ifye73jvkbUEsBAhQAFAAAAAgAgCaDXaMOYPW7AAAAGwEAABEAAAAAAAAAAAAAAIABAAAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAABAAEAPwAAAOoAAAAAAA==","base64")});
+  await expect(page.locator("#practice-source")).toHaveValue(/Fotosintez/);
+  await page.getByRole("button",{name:"Mashqni boshlash"}).click();
+  let failed=false;
+  await page.route("**/api/laboratoriya/ozlashtirish",route=>{
+    if(failed)return route.continue();
+    failed=true;return route.abort("internetdisconnected");
+  });
+  await page.getByLabel("Savolingiz").fill("Xlorofill nima?");
+  await page.getByRole("button",{name:"Yuborish"}).click();
+  await expect(page.locator(".lab-error")).toContainText("Savolingiz saqlandi");
+  await page.getByRole("button",{name:"Qayta urinish"}).click();
+  await expect(page.locator(".lab-messages blockquote").last()).toContainText("Xlorofill");
+  await page.getByLabel("Savolingiz").fill("Buni soddaroq tushuntiring");
+  await page.getByRole("button",{name:"Yuborish"}).click();
+  await expect(page.locator(".lab-messages blockquote")).toHaveCount(2);
+  await expect(page.locator(".lab-messages blockquote").last()).toContainText("Xlorofill");
+  await page.reload();
+  await expect(page.locator(".lab-messages")).toContainText("Buni soddaroq tushuntiring");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});
+
 test("the home page connects all three modes from the main cards and final navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1473, height: 775 });
   await page.goto("/");

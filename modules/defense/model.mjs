@@ -201,7 +201,7 @@ function updateMaterial(state, payload, upload, isSlide, mode) {
   const verdict = !isSlide ? text(payload.verdict ?? item.verdict ?? '', 'Taqriz xulosasi', 40, true) : undefined;
   if (!body && !payload.data && (!item.assetId || payload.clearFile)) reject('Matn yoki fayl qo‘shing.');
   const media = payload.data ? upload(payload) : payload.clearFile
-    ? { assetId: undefined, fileName: undefined, contentType: undefined }
+    ? { assetId: undefined, fileName: undefined, contentType: undefined, evidence:undefined }
     : {};
   Object.assign(item, { title, [field]: body, ...(isSlide ? {} : { type: kind, ...(verdict ? { verdict } : { verdict: '' }) }), ...media });
   if (mode === 'add') list.push(item);
@@ -367,10 +367,11 @@ export function apply(state, payload, actor, upload, now = Date.now()) {
 }
 
 export function publicState(state, viewer, inviteOrigin) {
-  const { voters, votes, members, slides, documents, judgeInvitation, judgeInvites, ownerId, ...rest } = state;
+  const { voters, votes, members, slides, documents, judgeInvitation, judgeInvites, ownerId, councilSignature, ...rest } = state;
   const permission = rights(viewer);
   const ownVote = viewer.memberId ? votes[viewer.memberId] : undefined;
-  const material = ({ assetId, ...item }) => ({
+  const material = ({ assetId, evidence, ...item }) => ({
+    ...(evidence ? {sourcePages:evidence.pages.length,sourceTruncated:Boolean(evidence.truncated)} : {}),
     ...item,
     ...(assetId ? { assetUrl: '/api/assets/' + assetId } : {}),
   });

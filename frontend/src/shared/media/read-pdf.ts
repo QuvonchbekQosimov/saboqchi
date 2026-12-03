@@ -21,7 +21,11 @@ export async function readPdf(file: File, onTruncated?: () => void) {
     const text=pages.join("\n\n");
     if(page<=document.numPages || text.length>23_000) onTruncated?.();
     return text.slice(0, 23_000);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("PDFda")) throw error;
+    if (error instanceof Error && error.name === "PasswordException") throw new Error("Parolsiz PDF nusxasini yuklang.");
+    throw new Error("PDF faylini o‘qib bo‘lmadi. Uni qayta eksport qilib yuklang.");
   } finally {
-    await task.destroy();
+    await task.destroy().catch(() => {});
   }
 }

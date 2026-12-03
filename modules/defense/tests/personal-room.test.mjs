@@ -60,3 +60,32 @@ test('Pause preserves a ballot and quorum counts the entire roster',()=>{
   assert.equal(state.result.passed,true);
   assert.equal(state.result.absent,1);
 });
+
+test('council anchors roles to extracted PDF pages and detects faulty or scanned documents', async ()=>{
+  const {default:PDFDocument}=await import('pdfkit');
+  const {materialEvidence,prepareCouncil}=await import('../evidence.mjs');
+  async function pdf(withText){
+    const document=new PDFDocument();
+    const parts=[];
+    const finished=new Promise((resolve,reject)=>{
+      document.on('data',part=>parts.push(part));document.on('end',()=>resolve(Buffer.concat(parts)));document.on('error',reject);
+    });
+    if(withText){
+      document.text('Tadqiqot maqsadi ikki guruhning natijasini taqqoslashdan iborat.');
+      document.addPage().text('Tadqiqot natijalari ikki guruhning oxirgi ballarini solishtirish orqali tekshirildi.');
+    }
+    document.end();
+    return finished;
+  }
+  const evidence=await materialEvidence(await pdf(true),'application/pdf',false);
+  assert.deepEqual(evidence.pages.map(item=>item.page),[1,2]);
+  const state={documents:[{id:'paper',title:'Dissertatsiya',evidence}],slides:[],questions:[]};
+  const questions=prepareCouncil(state);
+  assert.equal(questions.length,6);
+  assert.equal(questions[0].source.page,1);
+  assert.equal(questions[2].source.page,2);
+  const scanned=await pdf(false);
+  await assert.rejects(materialEvidence(scanned,'application/pdf',false),{status:422});
+  assert.deepEqual((await materialEvidence(scanned,'application/pdf',true)).pages,[]);
+  await assert.rejects(materialEvidence(Buffer.from('%PDF-corrupt'),'application/pdf',false),{status:422});
+});

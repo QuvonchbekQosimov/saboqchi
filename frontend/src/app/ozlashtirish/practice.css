@@ -49,3 +49,15 @@
   @keyframes practice-in{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
   @keyframes practice-spin{to{transform:rotate(1turn)}}
 }
+.practice-desk :is(.lab-source-title,.lab-conversation h2){display:flex;align-items:center;gap:10px}
+.practice-desk .lab-upload{padding:14px;border-radius:13px;background:var(--theme-panel)}
+.practice-desk .lab-upload svg{flex:none;color:var(--theme-brand)}
+.practice-desk .lab-upload small{flex:1 1 130px;min-width:0}
+.practice-desk .lab-messages article{max-width:91%;border:1px solid var(--theme-line);box-shadow:0 2px 4px #1624370b}
+.practice-desk .lab-messages article[data-role=user]{margin-inline-start:auto;background:var(--theme-brand);color:var(--theme-on-brand);border-color:transparent}
+.practice-desk .lab-messages article p{white-space:pre-wrap}
+.practice-desk .lab-messages article strong{display:block;font-size:.81rem;margin-bottom:.25rem}
+.practice-desk .lab-messages blockquote{padding:8px 12px;background:var(--theme-panel);border-radius:0 8px 8px 0}
+.practice-desk .lab-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+.practice-desk .lab-error{grid-column:1/-1;border:1px solid #e8c1b9;border-radius:12px;background:#fff8f5;padding:8px 14px}
+@media(max-width:430px){.practice-desk .lab-messages article{max-width:100%}.practice-desk .lab-actions>*{flex:1 1 auto}}

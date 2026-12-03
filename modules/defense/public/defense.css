@@ -394,3 +394,7 @@ body[data-phase=entrance] #error-banner:not([hidden]){grid-column:1/-1;grid-row:
  body[data-phase=entrance] #ai-judges figure{width:min(29vw,120px)}
  body[data-phase=entrance] #ai-judges figcaption{font-size:12px}
 }
+.defense-evidence{margin:10px 0;padding:9px 12px;border-inline-start:3px solid #b88b59;background:#fff5e350;border-radius:5px;overflow-wrap:anywhere}
+.defense-evidence p{margin:.35rem 0 0}
+.council-actions{display:flex;flex-wrap:wrap;gap:7px;margin-block:8px}
+.council-actions button{max-width:100%;white-space:normal;text-align:start}
