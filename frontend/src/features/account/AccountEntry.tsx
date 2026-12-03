@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { accountReturn } from "@/shared/account-return";
 import { ArrowUpRight } from "lucide-react";
 import { type AccountAction } from "./account-api";
 import { AccountForm } from "./AccountForm";
@@ -6,6 +10,12 @@ import styles from "./account.module.css";
 
 export function AccountEntry({ action }: { action: AccountAction }) {
   const registering = action === "register";
+  const [destination,setDestination]=useState<string>();
+  useEffect(()=>{
+    const query=new URLSearchParams(location.search);
+    setDestination(accountReturn(query.get("next") || query.get("keyingi"),location.hash));
+  },[]);
+  const other=registering?"/login":"/royxatdan-otish";
   return (
     <div className={styles.entry}>
       <section className={styles.panel} aria-labelledby="account-title">
@@ -14,7 +24,7 @@ export function AccountEntry({ action }: { action: AccountAction }) {
         {!registering && <p className={styles.switch}><Link href="/parolni-tiklash">Parolni unutdingizmi?</Link></p>}
         <p className={styles.switch}>
           {registering ? "Hisobingiz bormi?" : "Saboqchida yangimisiz?"}{" "}
-          <Link href={registering ? "/kirish" : "/royxatdan-otish"}>
+          <Link href={destination ? other + "?" + new URLSearchParams({next:destination}) : other}>
             {registering ? "Kirish" : "Hisob ochish"}
           </Link>
         </p>

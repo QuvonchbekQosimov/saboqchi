@@ -14,6 +14,11 @@
   }
 
   class MissingClassroomAPI extends Error {}
+  function login(){
+    window.stopClassroomAccess();
+    location.assign('/login?'+new URLSearchParams({next:location.pathname+location.search+location.hash}));
+  }
+  window.classroomLogin=login;
 
   async function request(url, options) {
     let response;
@@ -26,6 +31,7 @@
       throw new MissingClassroomAPI('Sinf mahalliy serverda ishlaydi.');
     }
     const data = await response.json();
+    if(response.status===401 && data.code==='account-required'){login();throw Object.assign(Error(data.error),{status:401,login:true});}
     if (!response.ok) throw Object.assign(new Error(data.error || 'Sinf bilan bog‘lanib bo‘lmadi.'),{status:response.status,retryable:response.status>=500});
     return data;
   }
@@ -84,7 +90,7 @@
       const roster=await request(studentsURL(),{headers:membershipHeaders(),signal:AbortSignal.timeout(4500)});
       if(!stopped && version===rosterVersion && renderRoster(roster))window.lesson.drawState();
     } catch(error) {
-      if(terminalError(error))return;
+      if(error.login || terminalError(error))return;
       if(guestRoom && error.status===401 && joined){location.reload();return;}
     } finally {
       checking=false;
@@ -171,6 +177,7 @@
       clearTimeout(startupTimer);
       if(teacherReady || stopped || location.protocol==='file:')return;
       void openTeacher().catch(error=>{
+        if(error.login)return;
         if(error.status===401){
           if(!el('teacher-login').open)el('teacher-login').showModal();
           return;

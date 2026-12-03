@@ -199,6 +199,7 @@ window.classAI=(()=>{
       if(current!==socket)return;
       socket=null;finishSubmission();stopAudio();capture?.port.postMessage({kind:'reset'});
       if(ended)return;
+      if(event.code===4401){window.classroomLogin?.();return;}
       if(event.code===4009){status('AI mikrofoni boshqa oynada faol.');el('ai-takeover').hidden=false;return;}
       if(event.code===1008){status('Bu sinf uchun AI seansi yopildi.');return;}
       status(navigator.onLine?states.connecting:'Internet uzildi. Doskada darsni davom ettiring.');

@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ...application.access.service import RateLimited
 from ...application.ai_provider import ProviderError
-from .account_router import ACCOUNT_COOKIE
+from .session_guard import require_account
 from .errors import NO_CACHE, RequestError
 from .requests import bounded_body, read_json
 
@@ -123,14 +123,14 @@ async def material_practice(request: Request):
     if not provider:
         return JSONResponse({**local, "mode": "fallback", "notice": "Gemini ulanishi sozlanmagan. Mahalliy qidiruv ishlatildi."}, headers=NO_CACHE)
     await permit(request, "practice-ai", 16, 60)
-    account = await request.app.state.accounts.current(request.cookies.get(ACCOUNT_COOKIE, ""))
-    if account and (not request.app.state.email_enabled or account.email_verified):
+    account = await require_account(request)
+    if not request.app.state.email_enabled or account.email_verified:
         key, window = account_quota(account.id)
         retry = await run_in_threadpool(request.app.state.request_store.retry_after, {key: 100}, window)
         if retry is not None:
             return JSONResponse({**local, "mode": "fallback", "notice": "Oylik 100 ta AI so‘rovi ishlatildi."}, headers=NO_CACHE)
     else:
-        await permit(request, "practice-ai-guest", 5, 100, 86400)
+        return JSONResponse({**local, "mode": "fallback", "notice": "AI tahlili uchun Hisobim sahifasida emailingizni tasdiqlang."}, headers=NO_CACHE)
     source = passages(data.source)
     try:
         async with timeout(36), practice_workers:
@@ -219,8 +219,8 @@ async def publish_source(request: Request):
         raise RequestError(invalid) from error
     if not passages(source):
         raise RequestError(invalid)
-    account = await request.app.state.accounts.current(request.cookies.get(ACCOUNT_COOKIE, ""))
-    result = await run_in_threadpool(store_source, request.app.state.practice_database, source, owner=account.id if account else None)
+    account = await require_account(request)
+    result = await run_in_threadpool(store_source, request.app.state.practice_database, source, owner=account.id)
     return JSONResponse(result, headers=NO_CACHE)
 
 

@@ -1,13 +1,12 @@
 "use client";
 
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { accountReturn } from "@/shared/account-return";
 import { type FormEvent, useState } from "react";
 import { type AccountAction, accountError, authenticate } from "./account-api";
 import styles from "./account.module.css";
 
 export function AccountForm({ action }: { action: AccountAction }) {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [visiblePassword, setVisiblePassword] = useState(false);
   const [error, setError] = useState("");
@@ -34,12 +33,8 @@ export function AccountForm({ action }: { action: AccountAction }) {
     setError("");
     try {
       await authenticate(action, details);
-      const next = new URLSearchParams(location.search).get("keyingi");
-      if (next === "tarix") {
-        location.assign("/laboratoriyalar/sinf/closed.html?history=1");
-        return;
-      }
-      router.replace(next === "/darslar" || next === "/tariflar" ? next : "/hisob");
+      const query=new URLSearchParams(location.search);
+      location.assign(accountReturn(query.get("next") || query.get("keyingi"),location.hash) || "/hisob");
     } catch (failure) {
       setError(accountError(failure));
       setPending(false);

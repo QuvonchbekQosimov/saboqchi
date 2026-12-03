@@ -162,6 +162,7 @@ async function api(url, data, keepalive = false) {
   }
   if (stateRequest && response.status === 304) return null;
   const result = await response.json().catch(()=>({}));
+  if(response.status===401 && result.code==='account-required')location.assign('/login?'+new URLSearchParams({next:location.pathname+location.search+location.hash}));
   if (!response.ok) throw Object.assign(new Error(result.error || 'Amal bajarilmadi.'),{status:response.status});
   if (stateRequest) stateETag = response.headers.get('ETag');
   return result;

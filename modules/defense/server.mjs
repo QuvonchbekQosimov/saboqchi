@@ -9,6 +9,7 @@ import { DefenseError, apply, fresh, minutes, publicState, preparePersonalRoom, 
 import { signaling } from './signal.mjs';
 import { certificate } from './certificate.mjs';
 import { judgeAnalysisEnabled, reviewAnswer, refineCouncil } from './ai-review.mjs';
+import { accountFor } from '../account-session.mjs';
 import { materialEvidence, prepareCouncil } from './evidence.mjs';
 
 const base = dirname(fileURLToPath(import.meta.url));
@@ -76,14 +77,7 @@ function createPersonal(data, ownerId){
   atomicWrite(join(roomsDir,id+'.json'),JSON.stringify(value));
   return {id,candidate:value.members[0].inviteToken};
 }
-async function accountOwner(req){
-  const upstream=process.env.SABOQCHI_INTERNAL_BACKEND;
-  if(!upstream || !req.headers.cookie?.split(/; */).some(cookie=>cookie.startsWith('saboqchi_account=')))return null;
-  const response=await fetch(new URL('/api/auth/session',upstream),{headers:{Cookie:req.headers.cookie},signal:AbortSignal.timeout(4000)});
-  if(!response.ok)throw new DefenseError(503,'Hisob xizmatiga ulanib bo‘lmadi.');
-  const {account}=await response.json();
-  return account?.id || null;
-}
+const accountsOrigin=process.env.SABOQCHI_INTERNAL_BACKEND;
 function completedRooms(ownerId){
   const completed=[];
   for(const file of readdirSync(roomsDir)){
@@ -359,6 +353,8 @@ async function handle(req, res) {
   }
 
   if (url.pathname.startsWith('/api/')) {
+    const owner=accountsOrigin?await accountFor(req,accountsOrigin):null;
+    if(accountsOrigin && !owner)return json(res,{error:'Davom etish uchun hisobingizga kiring.',code:'account-required'},401);
     if(url.pathname==='/api/demo' && req.method==='POST'){
       if(!localOperator(req))throw new DefenseError(403,'Sinovni tashkilotchi ochadi.');
       await readJson(req,1024);
@@ -366,10 +362,9 @@ async function handle(req, res) {
     }
     if(url.pathname==='/api/rooms' && req.method==='POST'){
       const data=await readJson(req,4096);
-      return json(res,{...createPersonal(data,await accountOwner(req)),inviteOrigin:invitationOrigin(origin)},201);
+      return json(res,{...createPersonal(data,owner),inviteOrigin:invitationOrigin(origin)},201);
     }
     if(url.pathname==='/api/history' && req.method==='GET'){
-      const owner=await accountOwner(req);
       if(!owner)throw new DefenseError(401,'Himoyalar tarixini ko‘rish uchun hisobingizga kiring.');
       return json(res,{rooms:completedRooms(owner)});
     }

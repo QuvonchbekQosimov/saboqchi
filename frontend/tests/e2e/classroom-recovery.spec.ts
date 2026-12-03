@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { testAccount } from "./test-account";
 
 const classroom = "/laboratoriyalar/sinf/";
 
@@ -9,14 +10,7 @@ test.use({
 
 test("two students resume the board after an interruption and keep live media", async ({ browser, page, baseURL }) => {
   test.setTimeout(55_000);
-  const registration = await page.request.post("/api/auth/register", {
-    headers: { "X-Saboqchi-Account": "1" },
-    data: {
-      name: "Ustoz", email: `classroom-recovery-${crypto.randomUUID()}@example.com`,
-      password: "classroom recovery passphrase",
-    },
-  });
-  expect(registration.status()).toBe(201);
+  await testAccount(page);
   const invite = await page.request.get(classroom + "api/invite");
   expect(invite.ok()).toBeTruthy();
   const { room } = await invite.json();
@@ -44,6 +38,7 @@ test("two students resume the board after an interruption and keep live media", 
   try {
     await page.goto(classroom + "students.html");
     await Promise.all(students.map(async (student, index) => {
+      await testAccount(student,index+1);
       await student.goto(address);
       await student.locator("#guest-name").fill(index === 0 ? "Aziza" : "Jamshid");
       await student.locator("#join-camera").uncheck();
@@ -78,7 +73,7 @@ test("two students resume the board after an interruption and keep live media", 
     await expect(page.locator("#mic-toggle-btn")).toHaveAttribute("aria-pressed", "true");
     await Promise.all(students.map(async student => {
       await expect(student.locator("#teacher-feed .camera-feed.live video")).toBeVisible({ timeout: 18000 });
-      await expect.poll(() => student.locator("#teacher-feed video").evaluate(video => (video as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
+      await expect.poll(() => student.locator("#teacher-feed .camera-feed.live video").evaluate(video => (video as HTMLVideoElement).videoWidth), { timeout: 15000 }).toBeGreaterThan(0);
       await expect(student.locator('audio[data-speaker="teacher"]')).toHaveCount(1);
     }));
     await students[0].locator("#mic-toggle-btn").click();

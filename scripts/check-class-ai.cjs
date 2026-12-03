@@ -21,6 +21,11 @@ async function main(){
     const invite=await teacher.request.get(classroom+'api/invite').then(res=>res.json());
     const lan=process.env.SABOQCHI_TEST_LAN==='1';
     const guest=await browser.newPage(lan?{ignoreHTTPSErrors:true,viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{});
+    const guestSignup=await guest.request.post(new URL('/api/auth/register',lan?invite.link:base).href,{
+      headers:{'X-Saboqchi-Account':'1'},
+      data:{name:'AI sinov talaba',email:'qa-guest-'+crypto.randomUUID()+'@example.com',password:'saboqchi lesson passphrase'},
+    });
+    expect(guestSignup.status()).toBe(201);
     const received=[], replies=[];
     const monitor=page=>page.on('websocket',socket=>{
       if(!socket.url().includes('api/ai-live'))return;

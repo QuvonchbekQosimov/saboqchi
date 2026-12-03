@@ -19,7 +19,7 @@ def access_router(access: DemoAccess):
     @router.get("/access")
     async def get_access(request: Request):
         return JSONResponse(
-            {"enabled": await access.enabled(demo_token(request)), "configured": access.configured},
+            {"enabled": request.app.state.ai_configured, "configured": request.app.state.ai_configured},
             headers=NO_CACHE,
         )
 

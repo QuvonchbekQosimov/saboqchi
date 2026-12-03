@@ -1,5 +1,6 @@
 "use client";
 
+import { requireBrowserLogin } from "@/shared/account-return";
 import { FileText, Upload, Send, BookOpen } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -47,6 +48,7 @@ export function PracticeLab() {
     setTask("Manba ochilmoqda…");
     fetch("/api/laboratoriya/manba/" + encodeURIComponent(id), {signal: controller.signal})
       .then(async response => {
+        if(response.status===401){requireBrowserLogin();return;}
         const data = await response.json();
         if (!response.ok) throw Error(data.error || "Manbani ochib bo‘lmadi.");
         if(saved?.active===data.source){restore();return;}
@@ -97,6 +99,7 @@ export function PracticeLab() {
         method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({source:active}),signal:AbortSignal.timeout(8000),
       });
+      if(response.status===401){requireBrowserLogin();return;}
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "Havolani yaratib bo‘lmadi.");
       const url = new URL("/ozlashtirish", location.origin);
@@ -122,6 +125,7 @@ export function PracticeLab() {
           history: kind === "question" ? turns.slice(-8).map(({role,message})=>({role,message:message.slice(0,1000)})) : [] }),
         signal: AbortSignal.timeout(askGemini?47000:8000),
       });
+      if(response.status===401){requireBrowserLogin();return;}
       const answer = await response.json().catch(()=>({}));
       if (!response.ok) throw Error(answer.error || "Mashqni bajarib bo‘lmadi.");
       setTurns(current => [...current.slice(-38), { role: "user", message: value }, { role: "assistant", ...answer }]);
@@ -154,6 +158,7 @@ export function PracticeLab() {
       else if(extension==='docx'){
         const response=await fetch('/api/laboratoriya/ozlashtirish/fayl',{method:'POST',body:file,signal:AbortSignal.timeout(16000),
           headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}});
+        if(response.status===401){requireBrowserLogin();return;}
         const data=await response.json().catch(()=>({}));
         if(!response.ok)throw Error(data.error||'DOCX faylini o‘qib bo‘lmadi.');
         value=data.source;truncated=Boolean(data.truncated);

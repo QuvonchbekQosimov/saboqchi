@@ -13,25 +13,38 @@ function message(socket,value) {
   socket.send(JSON.stringify(value));
 }
 
-export function attachClassAI(server, lookup, origin, provider=geminiClassroom) {
+export function attachClassAI(server, lookup, origin, provider=geminiClassroom, account) {
   const ws = new WebSocketServer({noServer:true,maxPayload:maxAudio});
   const stale=new WeakSet();
+  const requests=new WeakMap();
   const heartbeat=setInterval(()=>{
     for(const client of ws.clients){
       if(stale.has(client)){client.terminate();continue;}
-      if(client.readyState===WebSocket.OPEN){stale.add(client);client.ping();}
+      if(client.readyState===WebSocket.OPEN){
+        stale.add(client);client.ping();
+        const req=requests.get(client);
+        if(req)void account(req).then(owner=>{if(!owner)client.close(4401);}).catch(()=>client.close(1011));
+      }
     }
   },15000);
   heartbeat.unref();
   ws.once('close',()=>clearInterval(heartbeat));
-  server.on('upgrade',(req,socket,head)=>{
+  server.on('upgrade',async(req,socket,head)=>{
+    socket.on('error',()=>socket.destroy());
     let url;
     try {url=new URL(req.url,origin(req));} catch {socket.destroy();return;}
     const entry=lookup(url.searchParams.get('room'));
     if(url.pathname!=='/api/ai-live' || !entry || !req.headers.origin || req.headers.origin!==url.origin){
       socket.destroy();return;
     }
+    if(account){
+      try{
+        if(!await account(req))return socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+      }catch{return socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');}
+    }
+    if(socket.destroyed)return;
     ws.handleUpgrade(req,socket,head,client=>{
+      if(account)requests.set(client,req);
       client.on('pong',()=>stale.delete(client));entry.ai.add(client);
     });
   });

@@ -1,17 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { testAccount } from "./test-account";
 
 test("removing one student and ending the lesson update every participant", async ({ baseURL, browser, page }) => {
   test.setTimeout(45_000);
   const classroom = "/laboratoriyalar/sinf/";
-  const registration = await page.request.post("/api/auth/register", {
-    headers: { "X-Saboqchi-Account": "1" },
-    data: {
-      name: "Sinov ustoz",
-      email: `classroom-${crypto.randomUUID()}@example.com`,
-      password: "classroom test passphrase",
-    },
-  });
-  expect(registration.status()).toBe(201);
+  await testAccount(page);
   await page.goto(classroom + "students.html");
   const invite = await page.request.get(classroom + "api/invite");
   expect(invite.ok()).toBeTruthy();
@@ -27,6 +20,7 @@ test("removing one student and ending the lesson update every participant", asyn
 
   try {
     for (const [student, name] of [[leaving, "Aziza"], [staying, "Jamshid"]] as const) {
+      await testAccount(student,name==="Aziza"?1:2);
       await student.goto(address);
       await student.locator("#join-camera").uncheck();
       await student.locator("#guest-name").fill(name);
@@ -61,6 +55,7 @@ test("removing one student and ending the lesson update every participant", asyn
 });
 
 test("lesson charts show measured evidence and fit a small screen", async ({ page }) => {
+  await testAccount(page);
   const start = Date.UTC(2026, 11, 3, 8);
   await page.route("**/laboratoriyalar/sinf/api/report?*", route => route.fulfill({
     json: {

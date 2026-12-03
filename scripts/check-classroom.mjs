@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { WebSocket } from 'ws';
 
 const dir=await mkdtemp(join(tmpdir(),'saboqchi-class-test-'));
 const auth=createServer((req,res)=>{
@@ -41,7 +42,8 @@ async function stop(){
 }
 async function request(route,{account,secret,body,status=200}={}){
   const headers={};
-  if(account)headers.Cookie='saboqchi_account='+account;
+  const signed=account===false?null:(account || (secret || body?'first':null));
+  if(signed)headers.Cookie='saboqchi_account='+signed;
   if(secret)headers.Authorization='Bearer '+secret;
   if(body)headers['Content-Type']='application/json';
   const response=await fetch(base+route,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
@@ -51,8 +53,18 @@ async function request(route,{account,secret,body,status=200}={}){
 }
 try{
   await start();
+  await request('/invite',{status:401});
   const first=await request('/invite',{account:'first'});
   const second=await request('/invite',{account:'second'});
+  const origin='http://127.0.0.1:'+port;
+  const voice='ws://127.0.0.1:'+port+'/api/ai-live?room='+first.room;
+  const guestSocket=new WebSocket(voice,{origin});
+  const [refused]=await once(guestSocket,'error');
+  assert.match(refused.message,/401/);
+  const hostSocket=new WebSocket(voice,{origin,headers:{Cookie:'saboqchi_account=first'}});
+  await once(hostSocket,'open');
+  hostSocket.close();
+  await once(hostSocket,'close');
   assert.notEqual(first.room,second.room);
   assert.notEqual(first.teacher,second.teacher);
   const route='/lesson?room='+first.room;

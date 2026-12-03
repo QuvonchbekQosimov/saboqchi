@@ -65,6 +65,7 @@
       body:feedback?JSON.stringify(feedback):undefined,cache:'no-store'});
     if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Hisobot xizmatiga ulanib bo‘lmadi.');
     const data=await res.json();
+    if(res.status===401 && data.code==='account-required')location.assign('/login?'+new URLSearchParams({next:location.pathname+location.search+location.hash}));
     if(!res.ok)throw Error(data.error||'So‘rov bajarilmadi.');
     if(!feedback && data.role!==(host?'teacher':'student'))throw Error('Bu dars oynasiga mos hisobot topilmadi.');
     return data;

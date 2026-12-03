@@ -32,6 +32,7 @@ def create_app(settings: Settings | None = None, provider: AIProvider | None = N
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.accounts = accounts
+    app.state.ai_configured = bool(settings.api_key)
     app.state.practice_database = settings.database
     app.state.practice_ai = getattr(provider, "explain_material", None) if settings.api_key else None
     app.state.request_store = store

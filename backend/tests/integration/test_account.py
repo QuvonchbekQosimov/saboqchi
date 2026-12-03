@@ -48,7 +48,7 @@ class AccountApiTest(unittest.TestCase):
         self.assertNotIn(REGISTRATION["password"], password_hash)
         self.assertNotEqual(session_hash, original_token)
         self.assertEqual(self.client.get("/api/auth/session").json(), {"account": account})
-        self.assertEqual(self.client.post("/api/live").status_code, 401)
+        self.assertEqual(self.client.post("/api/live").status_code, 503)
 
         self.assertEqual(self.client.delete("/api/auth/session", headers=WRITE_HEADERS).status_code, 200)
         self.assertEqual(
@@ -121,6 +121,8 @@ class AccountApiTest(unittest.TestCase):
         self.assertEqual(self.client.post(delete,json={"password":REGISTRATION["password"]},headers=WRITE_HEADERS).status_code,200)
         session = self.client.get("/api/auth/session",headers={"Cookie":f"{ACCOUNT_COOKIE}={token}"})
         self.assertIsNone(session.json()["account"])
+        self.assertEqual(self.client.get('/api/laboratoriya/manba/'+share).status_code,401)
+        self.assertEqual(self.client.post('/api/auth/register',json={**REGISTRATION,'email':'another@example.com'},headers=WRITE_HEADERS).status_code,201)
         for source_id in (share, lesson):
             self.assertEqual(self.client.get("/api/laboratoriya/manba/"+source_id).status_code,404)
         self.assertEqual(self.client.get("/api/elonlar?category=science&level=advanced").json()["lessons"],[])

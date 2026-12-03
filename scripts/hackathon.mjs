@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer, request } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
+import { accountFor } from '../modules/account-session.mjs';
 import { classroomTLS } from '../modules/classroom/classroom-tls.mjs';
 import { createRequire } from 'node:module';
 import { createReadStream, existsSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const port=Number(process.env.HACKATHON_PORT || 3050);
 const offset=port-3050;
 const classroomPort=4435+offset, defensePort=4437+offset, nextPort=3051+offset, pythonPort=8051+offset;
+const accountsOrigin='http://127.0.0.1:'+pythonPort;
 const python=resolve(process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python');
 const require=createRequire(import.meta.url);
 const children=[];
@@ -79,14 +81,14 @@ try{
   run(python,['-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port',String(pythonPort)],process.cwd());
   run(process.execPath,['local-server.mjs'],resolve('modules/classroom'),{PORT:String(classroomPort),SABOQCHI_INTEGRATED:'1',SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,SABOQCHI_INVITE_ORIGIN:inviteOrigin,PUBLIC_ORIGIN:''});
   run(process.execPath,['server.mjs'],resolve('modules/defense'),{DEFENSE_HOST:'127.0.0.1',DEFENSE_PORT:String(defensePort),DEFENSE_INVITE_ORIGIN:inviteOrigin,SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,DEFENSE_TLS_PORT:'0',DEFENSE_TLS_CERT:'',DEFENSE_TLS_KEY:''});
-  run(process.execPath,[require.resolve('next/dist/bin/next'),'start','--hostname','127.0.0.1','--port',String(nextPort)],resolve('frontend'));
+  run(process.execPath,[require.resolve('next/dist/bin/next'),'start','--hostname','127.0.0.1','--port',String(nextPort)],resolve('frontend'),{SABOQCHI_BACKEND_ORIGIN:accountsOrigin});
   await Promise.all([ready('/api/health',pythonPort),ready('/students.html',classroomPort),ready('/',defensePort),ready('/',nextPort)]);
   const paths=[
     ['/laboratoriyalar/sinf',classroomPort],
     ['/laboratoriyalar/himoya',defensePort],
   ];
   const allowedHosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);
-  function proxy(req,res){
+  async function proxy(req,res){
     const lan=Boolean(req.socket.encrypted);
     const baseline={
       'Content-Security-Policy':securityPolicy, 'X-Frame-Options':'SAMEORIGIN',
@@ -105,10 +107,25 @@ try{
       if(req.method==='HEAD')return res.end();
       return createReadStream(lanCA).on('error',()=>res.destroy()).pipe(res);
     }
-    if(lan && classroomOnlyLAN && !/^\/(?:laboratoriyalar\/sinf(?:\/|$)|board\/|dizayn\/|favicon\.ico$)/.test(original.pathname)){
+    if(lan && classroomOnlyLAN && !/^\/(?:laboratoriyalar\/sinf(?:\/|$)|board\/|dizayn\/|_next\/|api\/auth\/|(?:login|kirish|royxatdan-otish|parolni-tiklash|hisob)\/?$|favicon\.ico$)/.test(original.pathname)){
       res.writeHead(404);res.end();return;
     }
     const module=paths.find(([prefix])=>original.pathname===prefix || original.pathname.startsWith(prefix+'/'));
+    let pagePath;
+    try{pagePath=decodeURIComponent(original.pathname);}catch{res.writeHead(400);return res.end();}
+    const memberPage=module && /^(?:\/|\/(?:index|students|closed)\.html)?$/.test(pagePath.slice(module[0].length));
+    if(memberPage || pagePath==='/board/index.html' || pagePath==='/board/'){
+      try{
+        if(!await accountFor(req,accountsOrigin)){
+          const next=pagePath+original.search;
+          res.writeHead(307,{Location:'/login?'+new URLSearchParams({next}),'Cache-Control':'no-store'});
+          return res.end();
+        }
+      }catch(error){
+        res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
+        return res.end(error.message);
+      }
+    }
     let target=nextPort, pathname=original.pathname;
     if(module){
       target=module[1];
@@ -119,6 +136,15 @@ try{
     }else if(pathname.startsWith('/board/'))target=classroomPort;
     else if(pathname.startsWith('/api/'))target=pythonPort;
     if(target===defensePort && req.method==='POST' && ['/api/rooms','/api/demo'].includes(pathname)){
+      try{
+        if(!await accountFor(req,accountsOrigin)){
+          res.writeHead(401,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+          return res.end(JSON.stringify({error:'Davom etish uchun hisobingizga kiring.',code:'account-required'}));
+        }
+      }catch(error){
+        res.writeHead(503,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+        return res.end(JSON.stringify({error:error.message}));
+      }
       const retry=defenseCreationRetry(req.socket.remoteAddress);
       if(retry){
         res.writeHead(429,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Retry-After':retry});
@@ -136,7 +162,7 @@ try{
     }
     const upstream=request({hostname:'127.0.0.1',port:target,path:pathname+original.search,headers,method:req.method},reply=>{
       for(const name of Object.keys(baseline))delete reply.headers[name.toLowerCase()];
-      if(module || pathname.startsWith('/api/') || ['/hisob','/kirish','/royxatdan-otish','/parolni-tiklash','/ish-xonasi'].includes(pathname)){
+      if(module || pathname.startsWith('/api/') || ['/hisob','/login','/kirish','/royxatdan-otish','/parolni-tiklash','/ish-xonasi'].includes(pathname)){
         res.setHeader('X-Robots-Tag','noindex, nofollow');
       }
       res.writeHead(reply.statusCode,reply.headers);
@@ -162,7 +188,10 @@ try{
     socket.on('error',()=>upstream.destroy());
     socket.on('close',()=>upstream.destroy());
     upstream.on('error',()=>socket.destroy());
-    upstream.on('response',response=>{response.resume();socket.destroy();});
+    upstream.on('response',response=>{
+      response.resume();
+      if(!socket.destroyed)socket.end('HTTP/1.1 '+(response.statusCode===401?'401 Unauthorized':'503 Service Unavailable')+'\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    });
     upstream.on('upgrade',(response,peer,buffer)=>{
       peer.setTimeout(0);
       peer.on('error',()=>socket.destroy());

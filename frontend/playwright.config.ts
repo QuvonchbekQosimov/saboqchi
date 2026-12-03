@@ -10,6 +10,7 @@ const data = join(tmpdir(), `saboqchi-e2e-${randomUUID()}`);
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/auth-setup.ts",
   workers: 1,
   use: {
     baseURL,

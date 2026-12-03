@@ -17,6 +17,7 @@ const lesson=window.lesson=(()=>{
    }catch{throw Object.assign(Error('Serverga ulanib bo‘lmadi.'),{retryable:true});}
    if(!res.ok){
      const err=await res.json().catch(()=>({}));
+     if(res.status===401 && err.code==='account-required')window.classroomLogin?.();
      const wait=Number(res.headers.get('Retry-After'));
      throw Object.assign(Error(err.error||'Ulanishni tekshiring.'),{status:res.status,revision:err.revision,
        retryable:res.status>=500 || res.status===408 || res.status===429,retryAfter:Number.isFinite(wait)?Math.max(0,wait)*1000:0});
@@ -455,6 +456,7 @@ const lesson=window.lesson=(()=>{
          if(boardScene)applyBoard(boardScene,next.revision);
          needsRefresh ||= !withBoard && !busy && !pending && !boardRetry && (!ready || sceneRevision<state.revision);
        }
+       else if(response.status===401)window.checkClassroomAccess?.();
        else if(response.status===410 || (guest&&response.status===403))window.checkClassroomAccess?.();
      }while(needsRefresh && !exiting);
    }catch{/* The scheduled retry handles interruptions. */}

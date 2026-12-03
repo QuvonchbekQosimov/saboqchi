@@ -10,6 +10,7 @@ from google import genai
 from backend.app.application.lesson.contracts import LessonRequest, Reply
 from backend.app.core.config import Settings
 from backend.app.infrastructure.ai.gemini import Gemini
+from backend.app.interfaces.http.account_router import ACCOUNT_COOKIE
 from backend.app.interfaces.http.access_router import DEMO_COOKIE
 from backend.app.main import create_app
 
@@ -48,22 +49,27 @@ class ApiTest(unittest.TestCase):
         self.client = self.enterContext(TestClient(create_app(self.settings, FixtureProvider())))
 
     def login(self):
-        response = self.client.post("/api/access", json={"code": "test-code"})
-        self.assertEqual(response.status_code, 200)
+        response = self.client.post("/api/auth/register", headers={"X-Saboqchi-Account":"1"},
+                                    json={"name":"Sinov", "email":"qa@example.com", "password":"test account passphrase"})
+        self.assertEqual(response.status_code, 201)
         self.assertIn("HttpOnly", response.headers["set-cookie"])
-        return self.client.cookies.get(DEMO_COOKIE)
+        return self.client.cookies.get(ACCOUNT_COOKIE)
 
     def test_session_revocation(self):
         self.assertEqual(self.client.get("/api/health").json(), {"status": "ok", "backend": "python"})
         self.assertEqual(self.client.post("/api/speech").status_code, 401)
-        self.assertFalse(self.client.get("/api/access").json()["enabled"])
+        self.assertEqual(self.client.get("/api/access").status_code,401)
         token = self.login()
         self.assertTrue(self.client.get("/api/access").json()["enabled"])
-        self.client.delete("/api/access")
-        self.client.cookies.set(DEMO_COOKIE, token)
+        self.assertEqual(self.client.post("/api/access", json={"code":"test-code"}).status_code,200)
+        demo_token=self.client.cookies.get(DEMO_COOKIE)
+        self.client.delete("/api/auth/session", headers={"X-Saboqchi-Account":"1"})
+        self.client.cookies.set(ACCOUNT_COOKIE, token)
+        self.client.cookies.set(DEMO_COOKIE, demo_token)
         self.assertEqual(self.client.post("/api/live").status_code, 401)
 
     def test_limits_and_body(self):
+        self.login()
         for _ in range(8):
             self.assertEqual(self.client.post("/api/access", json={"code": "wrong"}).status_code, 401)
         limited = self.client.post("/api/access", json={"code": "test-code"})

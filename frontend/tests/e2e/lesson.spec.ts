@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { testAccount } from "./test-account";
 
 test("DOCX practice keeps source context, retries failures, and fits 390px", async ({page})=>{
+  await testAccount(page);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/ozlashtirish");
   const upload=page.getByLabel("Manba faylini yuklash");
@@ -57,6 +59,7 @@ test("the home page connects all three modes from the main cards and final navig
 });
 
 test("old workroom links land in the current modes", async ({ page }) => {
+  await testAccount(page);
   await page.goto("/ish-xonasi?rejim=teach&dars=a33cb9ac-e6ba-4057-95b2-1fe54d09c160");
   await expect(page).toHaveURL(/\/laboratoriyalar\/sinf\/students\.html$/);
   await page.goto("/ish-xonasi?rejim=defend");
@@ -66,6 +69,7 @@ test("old workroom links land in the current modes", async ({ page }) => {
 });
 
 test("a shared source opens on mobile and practice survives refresh", async ({ browser, page }) => {
+  await testAccount(page);
   await page.goto("/ozlashtirish");
   const material = "Fotosintezda o‘simliklar quyosh nuridan foydalanadi. Barglar kislorod ajratadi.";
   await page.getByLabel("O‘zlashtirish manbasi").fill(material);
@@ -74,6 +78,7 @@ test("a shared source opens on mobile and practice survives refresh", async ({ b
   const link = await page.getByLabel("Talabaga yuboriladigan havola").inputValue();
   const guest = await browser.newPage({ viewport: { width: 320, height: 700 } });
   try {
+    await testAccount(guest,1);
     await guest.goto(link);
     await expect(guest.getByLabel("O‘zlashtirish manbasi")).toHaveValue(material);
     expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

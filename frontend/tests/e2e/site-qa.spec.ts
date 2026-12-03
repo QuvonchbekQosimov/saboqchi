@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testAccount } from "./test-account";
 
 for (const width of [1440, 390]) {
   test(`production pages render at ${width}px with no uncaught errors or failed assets`, async ({ page }) => {
@@ -9,11 +10,7 @@ for (const width of [1440, 390]) {
     page.on("pageerror", error=>errors.push(error.message));
     page.on("console", message=>{if(message.type()==="error")errors.push(message.text());});
     page.on("response", response=>{if(response.status()>=400)failures.push(response.status()+" "+new URL(response.url()).pathname);});
-    const account=await page.request.post("/api/auth/register",{
-      headers:{"X-Saboqchi-Account":"1"},
-      data:{name:"QA ustoz",email:`matrix-${crypto.randomUUID()}@example.com`,password:"production matrix passphrase"},
-    });
-    expect(account.status()).toBe(201);
+    await testAccount(page);
     const dimensions=async()=>{
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     };

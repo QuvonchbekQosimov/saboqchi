@@ -2,20 +2,19 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
-from ...application.access.service import DemoAccess
 from ...application.ai_provider import AIProvider
 from ...application.lesson.contracts import SpeechRequest
-from .access_router import demo_token
+from .session_guard import authorize_ai
 from .errors import NO_CACHE, RequestError
 from .requests import read_audio, read_json
 
 
-def speech_router(access: DemoAccess, provider: AIProvider):
+def speech_router(provider: AIProvider):
     router = APIRouter()
 
     @router.post("/transcribe")
     async def transcribe(request: Request):
-        await access.authorize(demo_token(request), "transcribe")
+        await authorize_ai(request, "transcribe")
         audio, mime = await read_audio(request)
         text = await provider.transcribe(audio, mime)
         if not text:
@@ -24,7 +23,7 @@ def speech_router(access: DemoAccess, provider: AIProvider):
 
     @router.post("/speech")
     async def speech(request: Request):
-        await access.authorize(demo_token(request), "speech")
+        await authorize_ai(request, "speech")
         invalid = "O‘qish uchun matn topilmadi."
         body = await read_json(request, 22_000, "Ovoz chiqarish uchun matn juda uzun.", invalid)
         try:

@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { testAccount } from "./test-account";
 
-test("defense attachments stay scoped to their invited room and member", async ({ page, request }) => {
+test("defense attachments stay scoped to their invited room and member", async ({ page }) => {
+  await testAccount(page);
+  const request=page.request;
   const defense = "/laboratoriyalar/himoya";
   const response = await request.post(defense + "/api/rooms", {
     data: { name: "Sinov himoyachi", title: "Manba bilan himoya" },
@@ -76,7 +79,9 @@ test("defense attachments stay scoped to their invited room and member", async (
   expect((await request.get(file.pathname + file.search)).status()).toBe(200);
 });
 
-test("candidate uses material-backed council and resumes the selected workspace at 390px", async ({ page, request }) => {
+test("candidate uses material-backed council and resumes the selected workspace at 390px", async ({ page }) => {
+  await testAccount(page);
+  const request=page.request;
   const defense="/laboratoriyalar/himoya";
   const opening=await request.post(defense+"/api/rooms",{data:{name:"Himoyachi",title:"O‘quv natijalari"}});
   expect(opening.status()).toBe(201);

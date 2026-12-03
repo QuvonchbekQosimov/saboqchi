@@ -1,3 +1,4 @@
+import { accountFor } from '../account-session.mjs';
 import { attachClassAI, createClassAI } from './ai-live.mjs';
 import { classroomMembers } from './classroom-members.mjs';
 import {createLesson} from './lesson-server.mjs';
@@ -138,13 +139,10 @@ function ownerRoom(owner,address) {
   return openRoom(owner,legacy);
 }
 
+const accountsOrigin=process.env.SABOQCHI_INTERNAL_BACKEND || 'http://127.0.0.1:8051';
 async function accountOwner(req) {
-  if(!integrated || !req.headers.cookie?.split(/; */).some(cookie=>cookie.startsWith('saboqchi_account=')))return null;
-  const result=await fetch(new URL('/api/auth/session',process.env.SABOQCHI_INTERNAL_BACKEND || 'http://127.0.0.1:8051'),{
-    headers:{Cookie:req.headers.cookie},signal:AbortSignal.timeout(4000)});
-  if(!result.ok)throw Error('Hisob xizmatiga ulanib bo‘lmadi.');
-  const {account}=await result.json();
-  return account?.id ? 'account:'+account.id : null;
+  const id=integrated?await accountFor(req,accountsOrigin):null;
+  return id?'account:'+id:null;
 }
 
 const handler=async (req,res) => {
@@ -152,6 +150,8 @@ const handler=async (req,res) => {
     const ctx = resolveRequestContext(req);
     const url = new URL(req.url, ctx.origin);
     if(integrated && url.pathname.startsWith('/laboratoriyalar/sinf/'))url.pathname=url.pathname.slice('/laboratoriyalar/sinf'.length);
+    const owner=integrated && url.pathname.startsWith('/api/')?await accountOwner(req):null;
+    if(integrated && url.pathname.startsWith('/api/') && !owner)return json(res,401,{error:'Davom etish uchun hisobingizga kiring.',code:'account-required'});
     if((publicURL || password) && url.pathname==='/api/teacher-login' && req.method==='POST'){
       const expectedOrigin = publicURL && ctx.isGlobal ? publicURL.origin : ctx.origin;
       if((req.headers.origin && req.headers.origin!==expectedOrigin && req.headers.origin!==ctx.origin) || req.headers['content-type']!=='application/json')return json(res,403,{error:'Ruxsat yo‘q.'});
@@ -170,9 +170,8 @@ const handler=async (req,res) => {
       if(!entry)return json(res,403,{});
       return json(res,200,{iceServers:(ctx.isGlobal || publicURL) ? rtcConfig() : []});
     }
-    if(url.pathname==='/api/report')return await reports.handle(req,res,url,await accountOwner(req));
+    if(url.pathname==='/api/report')return await reports.handle(req,res,url,owner);
     if(url.pathname==='/api/history' && req.method==='GET'){
-      const owner=await accountOwner(req);
       return owner?json(res,200,{reports:reports.history(owner)}):json(res,401,{error:'O‘tgan darslarni ko‘rish uchun hisobingizga kiring.'});
     }
     if (['/api/lesson','/api/events','/api/camera','/api/students'].includes(url.pathname)) {
@@ -194,9 +193,7 @@ const handler=async (req,res) => {
     if (url.pathname === '/api/invite' && req.method === 'GET') {
       const remoteLocal = isOwnAddress(req.socket.remoteAddress) && !ctx.forwardedFor;
       if(integrated){
-        const owner=await accountOwner(req);
-        if(!owner && !remoteLocal)return json(res,401,{error:'Jonli dars ochish uchun hisobingizga kiring.'});
-        const {room:classroom,lesson}=ownerRoom(owner || 'local',ctx.forwardedFor || req.socket.remoteAddress);
+        const {room:classroom,lesson}=ownerRoom(owner,ctx.forwardedFor || req.socket.remoteAddress);
         const link=new URL('/laboratoriyalar/sinf/students.html?join='+classroom,process.env.SABOQCHI_INVITE_ORIGIN||ctx.origin).href;
         return json(res,200,{room:classroom,teacher:lesson.teacher,reader:lesson.reader,scope:process.env.SABOQCHI_INVITE_ORIGIN?'lan':'local',origin:ctx.origin,link,accountOwned:Boolean(owner)});
       }
@@ -256,7 +253,7 @@ const secureServer=(publicURL||integrated)?null:https.createServer(classroomTLS(
 const localServer=http.createServer(handler);
 const findOpenRoom=room=>rooms.get(room);
 const requestOrigin=req=>resolveRequestContext(req).origin;
-attachClassAI(localServer,findOpenRoom,requestOrigin);
+attachClassAI(localServer,findOpenRoom,requestOrigin,undefined,integrated?req=>accountOwner(req):undefined);
 if(secureServer)attachClassAI(secureServer,findOpenRoom,requestOrigin);
 secureServer?.listen(tlsPort,'0.0.0.0');
 localServer.listen(port,bind,()=>console.log('Sinf: http://127.0.0.1:'+port+'/students.html'));
