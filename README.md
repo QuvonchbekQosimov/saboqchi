@@ -1,31 +1,20 @@
 # Saboqchi
 
-## Birlashtirilgan ilovani ochish
+**O‘rgatib o‘rganish uchun o‘zbek tilidagi ta’lim platformasi.** Mavzuni manba asosida o‘rganing, uni doskada tushuntiring va berilgan savollar orqali tushunchangizni tekshiring.
 
-Windowsda loyiha ildizidagi **Saboqchi.cmd** faylini oching. Oldindan tayyorlangan Node paketlari va Python muhiti bilan u frontend, FastAPI, jonli sinf va himoya serverlarini ishga tushiradi. Brauzer manzili **http://127.0.0.1:3080/**. Boshqa kompyuterga ko‘chirganda avval quyidagi bog‘liqliklarni o‘rnatish bo‘limiga amal qiling.
+[Laboratoriyalar](#laboratoriyalar) · [Ishga tushirish](#lokal-ishga-tushirish) · [Arxitektura](#arxitektura) · [Sinovlar](#sinovlar)
 
-Himoyani boshlagan foydalanuvchi himoyachi sifatida kiradi. Ustoz uchun “Ustoz-hakamni taklif qilish” tugmasidan foydalaning. Manba qo‘shilgach, olti virtual kengash vakili PDF sahifalari yoki matn parchalariga tayangan savollar beradi. Ismni taklif qilingan ustoz o‘zi kiritadi. Himoyachi har bir ustoz uchun rais yoki kengash a’zosi vakolatini tanlab, shaxsiy taklif yaratadi. Rais ovoz berishni vaqtincha to‘xtatib, berilgan ovozlar bilan davom ettirishi mumkin. Qisman qatnashuvda kvorum butun hay’atning yarmidan ko‘pi bo‘lishi kerak. Bunday yakun alohida tasdiqlanadi. Bir xil Wi-Fi tarmog‘ida taklif HTTPS orqali ochiladi. Mahalliy sertifikat uchun ochiq CA fayli ishga tushirilganda `.saboqchi/.local-tls/classroom-ca.cer` manzilida yaratiladi. Jonli Gemini funksiyalari alohida API kalitini talab qiladi.
+## Laboratoriyalar
 
-Himoya xonalari `modules/defense/data/rooms` ichida saqlanadi. Jonli dars xonasi, a’zolari, doskasi va hisobotlari `.saboqchi/classroom-reports.sqlite` bazasida, e’lonlar esa asosiy backend bazasida saqlanadi. Har bir hisob alohida sinf ochadi va “O‘tgan darslar” bo‘limidan hisobotlarini ko‘radi. `node scripts/check-classroom.mjs` sinf serverini qayta ishga tushirib, ikki hisob va ma’lumotlarni tiklashni tekshiradi. `npm run test:defense` himoyachi va hakam huquqlarini tekshiradi. `node scripts/check-defense.cjs` ishlayotgan ilovada ikki rol va taklif havolasini alohida brauzer seanslarida sinaydi.
-
-
-Next.js, React va Excalidraw asosidagi o‘zbekcha o‘quv muhiti. Umumiy, O‘zlashtirish, Himoya va Dars o‘tish rejimlari bitta doska va chatdan foydalanadi.
-
-Next.js ilovasi `frontend/` npm workspace’ida, FastAPI serveri `backend/` ichida joylashgan. [Arxitektura](docs/ARCHITECTURE.md) · [Yo‘l xaritasi](docs/ROADMAP.md)
-
-## Hackathon laboratoriyalari
-
-`npm run build` va `npm run hackathon` orqali uch laboratoriyani bitta manzilda oching: http://127.0.0.1:3050/#laboratoriyalar. Birinchi o‘rnatishda quyidagi Python va npm bog‘liqliklari kerak. Doska, oddiy mashqlar va mahalliy qidiruv internetga bog‘liq emas. Gemini funksiyalari internetdan foydalanadi.
-
-- Jonli dars: Sardor sinfi materiali, Excalidraw, talabalarni taklif qilish, dars boshqaruvi va savol navbati.
-- Ilmiy himoya: komissiya, slayd va hujjatlar, savol-javob, yopiq ovoz va bayonnoma. Ma’lumotlar `modules/defense/data` ichida saqlanadi.
-- O‘zlashtirish: alohida sahifada PDF, DOCX, TXT yoki matndan qidirish, manba parchalariga asoslangan chat va mashq. Mahalliy FastAPI kalit talab qilmaydi.
-
-Hackathon serveri loopbackda tinglaydi. Ustoz, talaba va komissiya rollarini bitta kompyuterda turli brauzer oynalari yoki profillarida sinang. Asosiy Saboqchi va Netlify nusxalari alohida ishlaydi.
+| Laboratoriya | Mashg‘ulot oqimi |
+| --- | --- |
+| **Jonli dars** | Ustoz xona ochadi, talabalarni taklif qiladi va Excalidraw doskasida tushuntiradi. Talaba qo‘l ko‘tarishi, savol berishi va fikr qoldirishi mumkin. Gemini sozlanganida ustoz AI talabaga ismi bilan murojaat qiladi. Dars yakunida ustoz savollar, faollik va fikrlarni hisobotda ko‘radi. |
+| **Ilmiy himoya** | Himoyachi ish matni yoki PDF qo‘shadi, virtual kengash savollarini manba parchasi va sahifasi bilan ko‘radi hamda ustoz-hakamlarni shaxsiy havola orqali taklif qiladi. Xona savol-javob, yopiq ovoz berish va bayonnoma chiqarishni boshqaradi. |
+| **O‘zlashtirish** | Foydalanuvchi PDF, DOCX, TXT yoki matn yuklaydi, material bo‘yicha savol beradi va mashq tuzadi. Mahalliy qidiruv mos parchalarni ko‘rsatadi. Gemini sozlanganida suhbat kontekstiga tayangan, manba iqtiboslari bilan beriladigan javobni tanlash mumkin. |
 
 ## Lokal ishga tushirish
 
-Node.js 24 yoki yangiroq va Python 3.11 yoki yangiroq versiya kerak. Repozitoriyni klonlab, buyruqlarni loyiha ildizidan bajaring.
+**Talablar.** Node.js 24+, npm va Python 3.11+. Boshqa qurilmadan LAN orqali sinash uchun OpenSSL kerak. Windowsda ishga tushiruvchi standart Git for Windows katalogidan OpenSSL’ni ham qidiradi.
 
 ```sh
 git clone https://github.com/QuvonchbekQosimov/saboqchi.git
@@ -50,59 +39,69 @@ npm ci
 npm run dev -- --port 3050
 ```
 
-Sayt [127.0.0.1:3050](http://127.0.0.1:3050/) da ochiladi. Ishga tushirish skripti Next.js, FastAPI, jonli sinf va himoyani bitta manzilda ochadi. Standart sozlamada FastAPI ichki 8051-portda ishlaydi. [API holati](http://127.0.0.1:3050/api/health) orqali Python’ga ulanishni tekshirish mumkin. Doska va rejimlar AI ulanishidan mustaqil ochiladi.
+Ilovani [127.0.0.1:3050](http://127.0.0.1:3050/) manzilida oching. Laboratoriyalarda ishlash uchun hisob yarating yoki mavjud hisobga kiring. Backend ishga tushganini [health endpoint](http://127.0.0.1:3050/api/health) orqali tekshiring.
 
-Gemini ulanishini faqat Google talablariga mos, vakolatli voyaga yetgan operator sozlaydi va ishlatadi. Kirish kodi faqat shu operatorga beriladi. AI ulanishi holati ish xonasida ko‘rsatiladi. Konfiguratsiya namunasida server muhiti va model identifikatorlari ko‘rsatilgan. Asosiy API kaliti serverda qoladi. Brauzerdagi Gemini Live ulanishi bitta sessiyaga cheklangan vaqtinchalik token ishlatadi. Demo serveri standart holda faqat localhost manzilida tinglaydi.
+Namoyish uchun `npm run build`, keyin `npm start -- --port 3050` buyrug‘ini bajaring. Windowsdagi [Saboqchi.cmd](Saboqchi.cmd) kerak bo‘lsa build tayyorlaydi va ilovani [127.0.0.1:3080](http://127.0.0.1:3080/) manzilida ochadi.
 
-[Namuna mashq](http://127.0.0.1:3050/namuna) AI ulanishisiz ishlaydi. Tayyor izohni o‘qish, doskada mashq qilish, sonli javobni tekshirish va ballarsiz xulosani yuklab olish mumkin. Mashq davomida doska va javob joriy sahifada saqlanadi.
+### Talabani bir Wi-Fi tarmog‘ida taklif qilish
 
-## Foydalanuvchi hisobi
+1. Ustoz kompyuterida Jonli darsga kiring va xonadan yangi taklif havolasini oling. Talaba aynan shu havolani o‘z qurilmasida ochadi. Havolada ustoz kompyuterining mahalliy IP-manzili bo‘ladi.
+2. Launcher ishlatgan HTTPS portini tekshiring. Bosh port `3050` bo‘lsa, LAN porti `3052`. [Saboqchi.cmd](Saboqchi.cmd) uchun LAN porti `3082`. Tarmoq manzilini qo‘lda tanlash uchun launcher boshlanishidan oldin `SABOQCHI_LAN_ADDRESS` ga ustoz kompyuterining mahalliy IPv4 manzilini bering.
+3. Sahifa ochilmasa, ikkala qurilma bir-biriga ulana oladigan Wi-Fi tarmog‘ida ekanini, LAN porti tinglayotganini va host firewall shu portga ruxsat berishini tekshiring. TLS ogohlantirishi chiqsa, sinov qurilmasi host yaratgan `.saboqchi/.local-tls/classroom-ca.cer` sertifikatiga ishonishi kerak. Hisobga kirgach, talaba taklif qilingan xonaga qaytariladi.
 
-`/royxatdan-otish` sahifasida ism, email va kamida 15 belgili parol bilan lokal hisob ochiladi. `/login` yoki `/kirish` orqali hisobga kiriladi. `/hisob` sahifasida hisob ma’lumotlarini ko‘rish va chiqish mumkin. Parollar scrypt xeshi, sessiyalar esa xeshlangan tokenlar bilan SQLite’da saqlanadi. Himoyalangan amallar uchun hisobga kiriladi. Taklif havolasi orqali kirganda sayt sizni asl xonaga qaytaradi.
+### Gemini va email sozlamalari
 
-## Sinovlar va build
+Muhit o‘zgaruvchilari [.env.example](.env.example) faylida keltirilgan. Gemini sinovi uchun loyiha ildizidagi `.env.local` faylida `GEMINI_API_KEY` ni belgilang va serverni qayta ishga tushiring. Gemini API kaliti va SMTP parolini faqat server muhitida saqlang. Email tasdiqlash va parolni tiklash uchun `SABOQCHI_SMTP_*` qiymatlari alohida sozlanadi.
 
-- `npm run typecheck` — TypeScript tekshiruvi.
-- `npm run build` — production build.
-- `npm start -- --port 3050` — build qilingan sayt va uchala laboratoriyani birga ishga tushirish.
-- `python -m unittest discover -s backend/tests -v` — kirish, limitlar, dars va ovoz API’larini sinov javoblari bilan tekshirish.
+Jonli sinfda ovozni matnga aylantirish, AI talaba ovozi va fon tahlili alohida model sozlamalaridan foydalanadi. Gemini ruxsati yoki kvotasi yetishmasa, O‘zlashtirish mahalliy qidiruv natijalarini ko‘rsatadi. AI sinovida Google xizmat shartlariga mos loyiha va hisobdan foydalaning. [Gemini API shartlari](https://ai.google.dev/gemini-api/terms)
 
-Python sozlamalarni muhitdan, `.env.local` va `.env` fayllaridan o‘qiydi. SQLite demo sessiyalari va so‘rov hisoblagichlarini `.saboqchi/backend.sqlite3` faylida saqlaydi. Suhbat, audio, doska va PDF matni bu bazaga yozilmaydi. Eski demo sessiyasidan o‘tishda qayta kirish kerak.
+## Arxitektura
 
-## 1.0 versiya
+```mermaid
+flowchart LR
+    B["Brauzer"] --> G["Node.js gateway"]
+    G --> F["Next.js / React"]
+    G --> A["FastAPI"]
+    G --> C["Jonli sinf"]
+    G --> D["Ilmiy himoya"]
+    C -->|"Hisob sessiyasi"| A
+    D -->|"Hisob sessiyasi"| A
+    A --> S["SQLite · hisob va manbalar"]
+    C --> R["SQLite · xona va hisobot"]
+    D --> H["Disk · xonalar va fayllar"]
+    A --> AI["Gemini API"]
+    C --> AI
+    D --> AI
+```
 
-Mashq davomida tushunchalar va ularga bog‘langan dalillar suhbat ustida ochiladi. Yakuniy xulosani UTF-8 matn qilib yuklash mumkin. «Keyingi mashq» Gemini’dan shu tushunchaga mos vazifa oladi va avvalgi mashq dalillarini yangi natijaga qo‘shmaydi. Javobni kutish vaqtida so‘rovni bekor qilish mumkin. AI sessiyasi tugasa, chat qayta ulanish oynasini ochadi. Himoya materialini saqlagach, «Materialni tahlil qilish» orqali birinchi izohni olish mumkin.
+| Qism | Vazifasi |
+| --- | --- |
+| [Frontend](frontend) | Next.js, React va TypeScript. Sahifalar, hisob, material yuklash va foydalanuvchi interfeysi. PDF.js PDF matnini brauzerda ajratadi. |
+| [Backend](backend) | FastAPI. Hisoblar, sessiyalar, dars e’lonlari va manba bo‘yicha chat. DOCX matnini ajratish va Gemini javobini manba parchalari bilan bog‘lash. |
+| [Jonli sinf](modules/classroom) | Node.js, Excalidraw va xona holati. **SSE** holat yangilanishlarini, **WebRTC** odamlar orasidagi kamera va mikrofonni, **WebSocket** AI audio va buyruqlarini uzatadi. |
+| [Ilmiy himoya](modules/defense) | Node.js. Hakam rollari, takliflar, himoya materiallari, ovoz berish va PDFKit orqali bayonnoma. |
+| [Gateway](scripts/hackathon.mjs) | Next.js, FastAPI va laboratoriyalarga yo‘naltirish. Lokal xizmatlar brauzerdan bitta asosiy manzilda ochiladi. |
 
-## 0.4 versiya
+Hisob ma’lumotlari, sessiyalar, e’lonlar va ulashilgan materiallar odatda `.saboqchi/backend.sqlite3` da turadi. Sinf holati va hisobotlari `.saboqchi/classroom-reports.sqlite` da, himoya xonalari va materiallari `modules/defense/data/` ichida saqlanadi. Parollar `scrypt` bilan xeshlanadi. Hisob sessiyasi `HttpOnly` cookie orqali yuboriladi va server xonadagi amallar uchun ishtirokchi rolini tekshiradi.
 
-Har bir rejimning doskasi alohida saqlanadi. Umumiy, O‘zlashtirish va Dars o‘tish doskalari brauzer yangilanganda tiklanadi. Himoya doskasi joriy sahifa xotirasida saqlanadi. Umumiy rejimdan mashqqa o‘tilganda O‘zlashtirish doskasi bo‘sh bo‘lsa joriy chizma nusxalanadi. Dars o‘tishda bo‘sh doskadan boshlangan mashq va oldingi dars doskasi orasida qaytish mumkin.
+## Sinovlar
 
-## 0.3 versiya
+Buyruqlarni loyiha ildizida bajaring. Python virtual muhiti faollashtirilgan bo‘lsa, `python` o‘sha muhitdagi interpreterga murojaat qiladi.
 
-Har bir rejimning suhbat tarixi, qoralamasi va mashq holati alohida yuritiladi. Himoya mashqidagi material va suhbat sahifa ochiq turganda xotirada saqlanadi. Boshqa rejimlar brauzerda tiklanadi. Umumiy rejimdan mashqqa o‘tilganda, boshlash uchun oxirgi savol va javob O‘zlashtirishga uzatiladi. Xulosadagi «Javobni ko‘rish» javob matni va yuborilgan paytdagi doska rasmini ochadi.
+```sh
+npm run typecheck
+npm run build
+python -m unittest discover -s backend/tests -v
+npm run test:defense
+node scripts/check-classroom.mjs
+node scripts/check-class-ai-state.mjs
+npm run test:e2e
+```
 
-## 0.2 versiya
+Playwright Windowsda Edge’dan, boshqa tizimlarda Chromium’dan foydalanadi. Chromium kerak bo‘lsa, `npx playwright install chromium` buyrug‘ini bajaring. Brauzer sinovlari odatda `3090` portida alohida server va vaqtinchalik bazalarni ochadi. [GitHub Actions](https://github.com/QuvonchbekQosimov/saboqchi/actions/workflows/checks.yml) · [AI talabalar sinovlari](docs/AI-TALABALAR-SINOVI.md)
 
-Mashq xulosasida tegishli javobga qaytish, qiyin tushunchani qayta o‘rganish va keyingi mashqni ochish mumkin. Bilim haqidagi kuzatuvlar faqat mashq uchun yuborilgan javoblarga tayanadi. Transkript tuzatilganda o‘sha qadamning doska holati ishlatiladi, undan keyingi AI javoblari esa oldingi transkriptga tayangani ko‘rsatiladi. Ovozli so‘rov uzilsa, yozuvni qayta yuborish yoki Umumiy rejimda matnga aylantirish mumkin.
+## Namoyish
 
-## Davom ettirish
-
-- `frontend/src/features/lesson/` — ish xonasi, rejimlar, chat, transkript tahriri va mashq xulosasi.
-- `frontend/src/shared/board/Board.tsx` — doska, joriy kadr va tasdiq bilan chizma qo‘shish.
-- `backend/app/main.py` serverni yig‘adi. HTTP routerlari `backend/app/interfaces/http/`da, Gemini integratsiyasi `backend/app/infrastructure/ai/`da.
-- Gemini so‘rovlari limitga yetsa, ilova tegishli xabarni chiqaradi. Hammasini bitta sessiyada ko‘rsatishga hojat qolmasligi uchun avval Himoya rejimidagi to‘liq mashq videoga olinadi.
-
-### Qolgan tekshiruvlar
-
-1. Vakolatli voyaga yetgan demo operatori bilan haqiqiy Gemini Live, STT va TTS chaqiruvlarini o‘zbekcha ovozda sinash. Model hisobda mavjudligi, kadr uzatish va eshitish sifati shu sinovda tasdiqlanadi.
-2. Himoya materiali matn yoki matnli PDF orqali kiritiladi. Matnli PDFning 25 sahifagacha bo‘lgan qismi brauzerda o‘qiladi. Himoya materiali, chizmasi va unga tayangan chat tarixi joriy sahifa xotirasida turadi.
-3. Mashq videosini haqiqiy sessiyadan yozib olish.
-
-
-## Mavzudan birinchi darsgacha
-
-Bosh sahifadagi forma Dars o‘tish rejimini yangi mashg‘ulot bilan ochadi. Mavzu joriy varaqning vaqtinchalik xotirasida uzatiladi. Manzilda tasodifiy dars identifikatori qoladi. Shu manzilni shu brauzerda qayta ochib, mashg‘ulotni davom ettirish mumkin. Boshqa qurilmaga havolani yuborish suhbatni ko‘chirmaydi.
-
-Brauzerda ishlatiladigan resurslar `frontend/public/` ichida. `design/archive/` va `design/video-originals/` papkalari mahalliy dizayn manbalari uchun mo‘ljallangan.
-
-Brauzer sinovlari uchun `npm run build` va `npm run test:e2e` bajaring. Sinovlar uchta laboratoriya bilan `3090` portida alohida server va vaqtinchalik bazalarni ochadi. Portni `SABOQCHI_TEST_PORT` orqali tanlash mumkin. Windowsda Edge ishlatiladi. Boshqa tizimda oldin `npx playwright install chromium` bajaring. Brauzerni `SABOQCHI_BROWSER` orqali tanlash mumkin. Alohida joylashtirilgan Python servisi uchun SABOQCHI_BACKEND_ORIGIN qiymatini Next build vaqtida belgilang.
+1. **Jonli dars.** Doskaga `2x + 3 = 11` yozing. Talabadan savol yuborib, ustoz oynasida navbatni ko‘rsating. Gemini ruxsati bo‘lsa, «Sherbek, bu tenglamani qanday yechamiz?» deb so‘rang. Dars oxirida hisobotni oching.
+2. **Ilmiy himoya.** Matnli PDF qo‘shing, manba asosida savollar tayyorlang va bitta savol ostidagi sahifa yoki parchani ko‘rsating. Ustoz-hakam taklifini alohida seansda oching.
+3. **O‘zlashtirish.** Qisqa hujjat yuklang, savol bering va javobdan keyin «Buni soddaroq tushuntir» deb yozing. Javob bilan qaysi manba parchasi ko‘rsatilganiga qarang.
