@@ -1,5 +1,6 @@
 "use client";
 
+import { readAccount } from "@/features/account/account-api";
 import { requireBrowserLogin } from "@/shared/account-return";
 import { FileText, Upload, Send, BookOpen } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -31,37 +32,50 @@ export function PracticeLab() {
   useEffect(() => { if (history.current) history.current.scrollTop = history.current.scrollHeight; }, [turns]);
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("manba");
-    const key = "saboqchi-practice-v1:" + (id || "local");
-    let saved: {source:string;active:string;input:string;turns:Turn[];quiz?:number;next?:number;score?:typeof score;sharedLink?:string;fileName?:string} | undefined;
-    try { saved=JSON.parse(localStorage.getItem(key) || "null") || undefined; } catch { /* storage unavailable */ }
-    const restore = () => {
-      if (!saved) return;
-      setSource(saved.source || "");setActive(saved.active || "");setInput(saved.input || "");
-      setTurns(Array.isArray(saved.turns) ? saved.turns : []);setQuiz(saved.quiz);
-      setScore(saved.score || {correct:0,incorrect:0});setSharedLink(saved.sharedLink || "");setFileName(saved.fileName || "");
-      nextQuiz.current=saved.next || 0;
-    };
-    if (!id) { restore();setStorageKey(key);return; }
+    const id = new URLSearchParams(location.search).get("manba");
     const controller = new AbortController();
-    setWorking(true);
-    setTask("Manba ochilmoqda…");
-    fetch("/api/laboratoriya/manba/" + encodeURIComponent(id), {signal: controller.signal})
-      .then(async response => {
+    async function open() {
+      let key = "";
+      let saved: {source:string;active:string;input:string;turns:Turn[];quiz?:number;next?:number;score?:typeof score;sharedLink?:string;fileName?:string} | undefined;
+      const restore = () => {
+        if (!saved) return;
+        setSource(saved.source || "");setActive(saved.active || "");setInput(saved.input || "");
+        setTurns(Array.isArray(saved.turns) ? saved.turns : []);setQuiz(saved.quiz);
+        setScore(saved.score || {correct:0,incorrect:0});setSharedLink(saved.sharedLink || "");setFileName(saved.fileName || "");
+        nextQuiz.current=saved.next || 0;
+      };
+      setWorking(true);
+      setTask(id?"Manba ochilmoqda…":"Mashg‘ulot yuklanmoqda…");
+      try {
+        const account = await readAccount(AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]));
+        if (!account) { requireBrowserLogin();return; }
+        key = "saboqchi-practice-v2:" + account.id + ":" + (id || "local");
+        try { saved=JSON.parse(localStorage.getItem(key) || "null") || undefined; } catch { /* storage unavailable */ }
+        if (!id) { restore();return; }
+        const response = await fetch("/api/laboratoriya/manba/" + encodeURIComponent(id),
+          {cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});
         if(response.status===401){requireBrowserLogin();return;}
+        if(response.status===404){
+          setError("Bu manba olib tashlangan yoki uning havolasi eskirgan.");
+          return;
+        }
         const data = await response.json();
         if (!response.ok) throw Error(data.error || "Manbani ochib bo‘lmadi.");
         if(saved?.active===data.source){restore();return;}
         setSource(data.source);
         setActive(data.source);
         setTurns([{role:"assistant",message:"Ustoz yuborgan manba ochildi. Savol bering yoki mashq tuzing."}]);
-      }).catch(error => {
-        if (!controller.signal.aborted) {
+      } catch {
+        if(!controller.signal.aborted){
           restore();
-          setError(error.message);
+          setError("Mashg‘ulotni ochib bo‘lmadi. Aloqani tekshirib, qayta urining.");
+          retry.current=async()=>{location.reload();};
         }
-      })
-      .finally(() => { if (!controller.signal.aborted) {setStorageKey(key);setWorking(false);setTask("");} });
+      } finally {
+        if(!controller.signal.aborted){setStorageKey(key);setWorking(false);setTask("");}
+      }
+    }
+    void open();
     return () => controller.abort();
   }, []);
 
@@ -90,6 +104,8 @@ export function PracticeLab() {
   }
 
   async function share() {
+    if(inFlight.current)return;
+    inFlight.current=true;retry.current=null;
     setWorking(true);
     setTask("Ulashish havolasi tayyorlanmoqda…");
     setError("");
@@ -106,7 +122,7 @@ export function PracticeLab() {
       url.searchParams.set("manba",data.id);
       setSharedLink(url.href);
     } catch(error) { setError(error instanceof Error ? error.message : "Havolani yaratib bo‘lmadi."); }
-    finally { setWorking(false);setTask(""); }
+    finally { inFlight.current=false;setWorking(false);setTask(""); }
   }
 
   async function send(kind: "question" | "quiz" | "check") {

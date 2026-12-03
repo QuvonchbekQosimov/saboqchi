@@ -267,12 +267,12 @@ function safeAsset(url) {
 }
 function loadTextAsset(file) {
   if (textCache.has(file)) return;
-  textCache.set(file, 'Yuklanmoqda…');
-  fetch(file, {cache:'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
-    textCache.set(file, t);
+  textCache.set(file, {status:'loading'});
+  fetch(file, {cache:'no-store',signal:AbortSignal.timeout(8500)}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+    textCache.set(file, {status:'ready',text:t});
     if (state) render();
   }).catch(() => {
-    textCache.set(file, 'Matn faylini o‘qib bo‘lmadi.');
+    textCache.set(file, {status:'failed'});
     if (state) render();
   });
 }
@@ -284,7 +284,10 @@ function attachment(item) {
   }
   if (item.contentType === 'text/plain') {
     loadTextAsset(file);
-    return `<div class="asset-viewer"><pre class="text-preview">${esc(textCache.get(file) || '')}</pre></div>`;
+    const preview=textCache.get(file);
+    if(preview.status==='failed')return `<div class="asset-viewer text-preview"><p role="status">Matn faylini ochib bo‘lmadi.</p>${button('Qayta urinish','text-preview-retry',{id:item.id})}</div>`;
+    if(preview.status==='loading')return '<div class="asset-viewer text-preview" role="status">Yuklanmoqda…</div>';
+    return `<div class="asset-viewer"><pre class="text-preview">${esc(preview.text)}</pre></div>`;
   }
   return `<div class="asset-viewer"><img src="${esc(file)}" alt="${esc(item.title)}"></div>`;
 }
@@ -521,7 +524,7 @@ function renderAiJudges(phase){
       }
       if (question && control) control.dataset.id = question.id;
       const video=tile.querySelector('video');
-      const speaking=current?.id===spokenQuestion && current.authorId===person.id;
+      const speaking=Boolean(current && current.id===spokenQuestion && current.authorId===person.id);
       const clip=window.defenseSampleClips[person.clip][speaking?'speaking':'idle'];
       const src=basePath+'/media/judge-preview/'+clip;
       if(video.getAttribute('src')!==src){video.src=src;video.play().catch(()=>{});}
@@ -1050,6 +1053,12 @@ async function route(action, id) {
     case 'confirm-slide': case 'confirm-doc': if (await perform({action:action==='confirm-slide'?'removeSlide':'removeDocument', id})) materialsView(); return;
     case 'slide-prev': case 'slide-next':
       await perform({action:'slide', index:state.slideIndex + (action === 'slide-next' ? 1 : -1)}); return;
+    case 'text-preview-retry': {
+      const material=byId(state.slides,id) || byId(state.documents,id);
+      const file=material && safeAsset(material.assetUrl);
+      if(file){textCache.delete(file);render();}
+      return;
+    }
     case 'doc-open': selectedDocument = id; render(); return;
     case 'doc-zoom-in': docZoom = Math.min(160, docZoom + 15); render(); return;
     case 'doc-zoom-out': docZoom = Math.max(75, docZoom - 15); render(); return;

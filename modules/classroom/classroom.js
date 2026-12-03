@@ -201,41 +201,60 @@
   room = guestRoom;
   addEventListener('online',()=>{if(joined)void watchRoster();});
   el('invite-button').hidden = true;
-  const storageKey = 'saboqchi-join-' + room;
-  try { identity = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  if (!identity || typeof identity.key!=='string' || !/^[a-f0-9]{32}$/.test(identity.key)) {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    identity = {key:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''), name:''};
-  }
-  const remember = () => { try {localStorage.setItem(storageKey, JSON.stringify(identity));} catch {} };
-  remember();
-  join.addEventListener('cancel',e=>e.preventDefault());
-  join.showModal();
-  async function enter(name) {
-    if(joined || stopped || el('join-submit').disabled)return;
-    el('join-submit').disabled = true;
-    try {
-      const student=await request(studentsURL(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,key:identity.key})});
-      joined=true;
-      identity.name = name;
-      identity.camera=el('join-camera').checked;
-      remember();
-      join.close();
-      window.lesson.start(room,null,identity.key,student.id,student.reader);
-      classCamera.start(room,identity.key,student.id,identity.camera);
-      watchRoster();
-    } catch (error) {
-      if(!terminalError(error))el('join-status').textContent = error.message;
+  async function openGuest(){
+    let account;
+    try{
+      const session=await request('/api/auth/session');
+      account=session.account?.id;
+      if(!account){login();return;}
+    }catch(error){
+      if(!(error instanceof MissingClassroomAPI)){
+        el('connection-state').textContent=error.message;
+        if(navigator.onLine && error.retryable){
+          startupTimer=setTimeout(openGuest,Math.min(8000,650*2**Math.min(startupAttempt++,4)));
+        }else if(!navigator.onLine)addEventListener('online',openGuest,{once:true});
+        return;
+      }
     }
-    finally { el('join-submit').disabled = joined || stopped; }
+    el('connection-state').textContent='';
+    const storageKey = 'saboqchi-join-' + room + (account ? ':'+account : '');
+    try { identity = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+    if (!identity || typeof identity.key!=='string' || !/^[a-f0-9]{32}$/.test(identity.key)) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      identity = {key:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''), name:''};
+    }
+    const remember = () => { try {localStorage.setItem(storageKey, JSON.stringify(identity));} catch {} };
+    remember();
+    join.addEventListener('cancel',e=>e.preventDefault());
+    join.showModal();
+    async function enter(name) {
+      if(joined || stopped || el('join-submit').disabled)return;
+      el('join-submit').disabled = true;
+      try {
+        const student=await request(studentsURL(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,key:identity.key})});
+        if(student.key)identity.key=student.key;
+        joined=true;
+        identity.name = name;
+        identity.camera=el('join-camera').checked;
+        remember();
+        join.close();
+        window.lesson.start(room,null,identity.key,student.id,student.reader);
+        classCamera.start(room,identity.key,student.id,identity.camera);
+        watchRoster();
+      } catch (error) {
+        if(!terminalError(error))el('join-status').textContent = error.message;
+      }
+      finally { el('join-submit').disabled = joined || stopped; }
+    }
+    el('join-form').onsubmit = e => {
+      e.preventDefault();
+      const name = el('guest-name').value.trim();
+      if (name) enter(name);
+      else {el('join-status').textContent='Ismingizni kiriting.';el('guest-name').focus();}
+    };
+    request(studentsURL(),{headers:membershipHeaders(true)}).then(() => {
+      if (identity.name) {el('guest-name').value=identity.name;el('join-camera').checked=identity.camera===true;enter(identity.name);}
+    }).catch(error=>{if(!terminalError(error))el('join-status').textContent=error.message;});
   }
-  el('join-form').onsubmit = e => {
-    e.preventDefault();
-    const name = el('guest-name').value.trim();
-    if (name) enter(name);
-    else {el('join-status').textContent='Ismingizni kiriting.';el('guest-name').focus();}
-  };
-  request(studentsURL(),{headers:membershipHeaders(true)}).then(() => {
-    if (identity.name) {el('guest-name').value=identity.name;el('join-camera').checked=identity.camera===true;enter(identity.name);}
-  }).catch(error=>{if(!terminalError(error))el('join-status').textContent=error.message;});
+  void openGuest();
 })();

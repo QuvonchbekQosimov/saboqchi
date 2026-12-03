@@ -122,7 +122,12 @@ async def material_practice(request: Request):
     provider = request.app.state.practice_ai
     if not provider:
         return JSONResponse({**local, "mode": "fallback", "notice": "Gemini ulanishi sozlanmagan. Mahalliy qidiruv ishlatildi."}, headers=NO_CACHE)
-    await permit(request, "practice-ai", 16, 60)
+    try:
+        await permit(request, "practice-ai", 16, 60)
+    except RateLimited as error:
+        notice = "AI so‘rovlari vaqtincha cheklandi. Manbaga mos parchalar topildi." if local.get("quotes") else "AI so‘rovlari vaqtincha cheklandi. Mahalliy qidiruv ishlatildi."
+        return JSONResponse({**local, "mode": "fallback", "notice": notice},
+                            headers={**NO_CACHE, "Retry-After": str(error.retry_after)})
     account = await require_account(request)
     if not request.app.state.email_enabled or account.email_verified:
         key, window = account_quota(account.id)

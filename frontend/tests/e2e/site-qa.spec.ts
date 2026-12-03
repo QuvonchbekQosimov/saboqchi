@@ -21,10 +21,11 @@ for (const width of [1440, 390]) {
       await dimensions();
     }
     const defense="/laboratoriyalar/himoya";
-    const created=await page.request.post(defense+"/api/rooms",{data:{name:"QA himoyachi",title:"Ilmiy tadqiqot"}});
-    expect(created.status()).toBe(201);
-    const room=await created.json();
-    await page.goto(defense+"/?room="+room.id+"#participant="+room.candidate);
+    await page.goto(defense+"/");
+    await expect(page.getByRole("heading",{name:"Himoyani boshlash"})).toBeVisible();
+    await page.getByLabel("Himoyachining ismi").fill("QA himoyachi");
+    await page.getByLabel("Himoya mavzusi").fill("Ilmiy tadqiqot");
+    await page.getByRole("button",{name:"Himoyachi sifatida boshlash"}).click();
     await expect(page.locator("#phase-nav")).toBeVisible();
     for(const view of ["council","questions","documents","presentation"]){
       const tab=page.locator(`#phase-nav [data-id=${view}]`);

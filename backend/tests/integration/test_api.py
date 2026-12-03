@@ -76,6 +76,26 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(limited.status_code, 429)
         self.assertGreater(int(limited.headers["retry-after"]), 0)
 
+    def test_practice_retains_source_search_at_ai_quota(self):
+        self.login()
+        async def provider(*_args):
+            self.fail("Gemini should not be used during its rate limit")
+
+        self.client.app.state.practice_ai = provider
+        store = self.client.app.state.request_store
+        quota_route = "public:practice-ai:all"
+        for _ in range(60):
+            self.assertIsNone(store.retry_after({quota_route: 60}))
+        response = self.client.post("/api/laboratoriya/ozlashtirish", json={
+            "source": "Xlorofill yorug‘lik energiyasini yutadi.",
+            "message": "Xlorofill nima qiladi?",
+            "use_ai": True,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(int(response.headers["retry-after"]), 0)
+        self.assertEqual(response.json()["mode"], "fallback")
+        self.assertIn("Xlorofill", response.json()["quotes"][0])
+
     def test_lesson_and_voice(self):
         self.login()
         self.assertEqual(self.client.post("/api/lesson", content="wrong").status_code, 415)

@@ -39,6 +39,10 @@ test("removing one student and ending the lesson update every participant", asyn
     await expect(leaving.locator("#survey")).not.toBeVisible();
     await expect(staying.locator("#participants-grid").getByText("Aziza", { exact: true })).toHaveCount(0);
     await expect(roster.getByText("Aziza", { exact: true })).toHaveCount(0);
+    const readmission = await leaving.request.post(classroom + "api/students?room=" + room, {
+      data: { name: "Aziza", key: crypto.randomUUID().replaceAll("-", "") },
+    });
+    expect(readmission.status()).toBe(403);
 
     await page.locator("#panel-close").click();
     page.once("dialog", dialog => dialog.accept());

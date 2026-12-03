@@ -179,7 +179,7 @@ const handler=async (req,res) => {
       if(!entry)return json(res,410,{error:'Dars yakunlangan yoki havola eskirgan.'});
       if(url.pathname==='/api/camera')return await entry.signal(req,res,url);
       if(url.pathname==='/api/students')return await classroomMembers(req,res,url,{
-        ...entry,currentRoom:()=>rooms.has(roomId)?roomId:null,json});
+        ...entry,currentRoom:()=>rooms.has(roomId)?roomId:null,json,owner});
       return await entry.lesson.handle(req,res,url);
     }
     if (!publicURL && !ctx.isGlobal && url.pathname === '/classroom-ca.cer') {

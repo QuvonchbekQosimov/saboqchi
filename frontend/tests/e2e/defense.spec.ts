@@ -41,7 +41,10 @@ test("defense attachments stay scoped to their invited room and member", async (
   outsideRoom.searchParams.delete("room");
   expect((await request.get(outsideRoom.pathname + outsideRoom.search)).status()).toBe(404);
 
+  await page.route('**/api/assets/**',route=>route.abort('connectionreset'),{times:1});
   await page.goto(defense + "/" + roomQuery + "#participant=" + room.candidate);
+  await expect(page.locator('.text-preview')).toContainText('Matn faylini ochib bo‘lmadi.');
+  await page.locator('.text-preview').getByRole('button',{name:'Qayta urinish'}).click();
   await expect(page.locator(".text-preview")).toHaveText(source);
   await page.reload();
   await expect(page.locator(".text-preview")).toHaveText(source);

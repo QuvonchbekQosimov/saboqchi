@@ -7,13 +7,20 @@ import { createRequire } from 'node:module';
 import { createReadStream, existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
+const root=fileURLToPath(new URL('../',import.meta.url));
+
+export async function startSaboqchi(mode='start', options=[]){
+const dev=mode==='dev';
 const port=Number(process.env.HACKATHON_PORT || 3050);
+if(!Number.isInteger(port) || port<1 || port>60534)throw Error('Mahalliy server porti 1–60534 oralig‘ida bo‘lishi kerak.');
 const offset=port-3050;
 const classroomPort=4435+offset, defensePort=4437+offset, nextPort=3051+offset, pythonPort=8051+offset;
 const accountsOrigin='http://127.0.0.1:'+pythonPort;
-const python=resolve(process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python');
+const bundledPython=resolve(root,process.platform==='win32'?'.venv/Scripts/python.exe':'.venv/bin/python');
+const python=process.env.SABOQCHI_PYTHON || (existsSync(bundledPython)?bundledPython:'python');
 const require=createRequire(import.meta.url);
 const children=[];
 let closing=false;
@@ -21,14 +28,14 @@ let server,lanServer;
 const lanOverride=process.env.SABOQCHI_LAN_ADDRESS;
 const lanAddress=lanOverride ?? (port===3050 ? classroomAddress() : undefined);
 const classroomOnlyLAN=!lanOverride && Boolean(lanAddress);
-const lanCA=resolve('.saboqchi/.local-tls/classroom-ca.cer');
+const lanCA=resolve(root,'.saboqchi/.local-tls/classroom-ca.cer');
 const inviteOrigin=lanAddress?'https://'+lanAddress+':'+(port+2):'';
 const createWindows=new Map();
 const securityPolicy=[
   "default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'",
-  "form-action 'self'", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "form-action 'self'", "script-src 'self' 'unsafe-inline' " + (dev?"'unsafe-eval'":"'wasm-unsafe-eval'"),
   "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-  "connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com",
+  "connect-src 'self' https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com"+(dev?` ws://127.0.0.1:${port} ws://localhost:${port}`+(lanAddress?` wss://${lanAddress}:${port+2}`:''):''),
   "media-src 'self' blob:", "worker-src 'self' blob:", "frame-src 'self' blob:",
 ].join('; ');
 
@@ -75,13 +82,12 @@ async function ready(path,port){
   }
   throw Error('Xizmat ishga tushmadi: '+port+path);
 }
-if(!existsSync(python))throw Error('Python virtual muhiti mavjud emas.');
 process.on('SIGINT',close);process.on('SIGTERM',close);
 try{
-  run(python,['-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port',String(pythonPort)],process.cwd());
-  run(process.execPath,['local-server.mjs'],resolve('modules/classroom'),{PORT:String(classroomPort),SABOQCHI_INTEGRATED:'1',SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,SABOQCHI_INVITE_ORIGIN:inviteOrigin,PUBLIC_ORIGIN:''});
-  run(process.execPath,['server.mjs'],resolve('modules/defense'),{DEFENSE_HOST:'127.0.0.1',DEFENSE_PORT:String(defensePort),DEFENSE_INVITE_ORIGIN:inviteOrigin,SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,DEFENSE_TLS_PORT:'0',DEFENSE_TLS_CERT:'',DEFENSE_TLS_KEY:''});
-  run(process.execPath,[require.resolve('next/dist/bin/next'),'start','--hostname','127.0.0.1','--port',String(nextPort)],resolve('frontend'),{SABOQCHI_BACKEND_ORIGIN:accountsOrigin});
+  run(python,['-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port',String(pythonPort)],root);
+  run(process.execPath,['local-server.mjs'],resolve(root,'modules/classroom'),{PORT:String(classroomPort),SABOQCHI_INTEGRATED:'1',SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,SABOQCHI_INVITE_ORIGIN:inviteOrigin,PUBLIC_ORIGIN:''});
+  run(process.execPath,['server.mjs'],resolve(root,'modules/defense'),{DEFENSE_HOST:'127.0.0.1',DEFENSE_PORT:String(defensePort),DEFENSE_INVITE_ORIGIN:inviteOrigin,SABOQCHI_INTERNAL_BACKEND:'http://127.0.0.1:'+pythonPort,DEFENSE_TLS_PORT:'0',DEFENSE_TLS_CERT:'',DEFENSE_TLS_KEY:''});
+  run(process.execPath,[require.resolve('next/dist/bin/next'),mode,'--hostname','127.0.0.1','--port',String(nextPort),...options],resolve(root,'frontend'),{SABOQCHI_BACKEND_ORIGIN:accountsOrigin});
   await Promise.all([ready('/api/health',pythonPort),ready('/students.html',classroomPort),ready('/',defensePort),ready('/',nextPort)]);
   const paths=[
     ['/laboratoriyalar/sinf',classroomPort],
@@ -179,11 +185,13 @@ try{
       socket.destroy();return;
     }
     const url=new URL(req.url,'http://localhost');
-    if(url.pathname!=='/laboratoriyalar/sinf/api/ai-live'){socket.destroy();return;}
+    const classroom=url.pathname==='/laboratoriyalar/sinf/api/ai-live';
+    const hotReload=dev && url.pathname==='/_next/hmr';
+    if(!classroom && !hotReload){socket.destroy();return;}
     const headers={...req.headers};
     for(const name of ['x-forwarded-for','x-forwarded-host','x-forwarded-proto','forwarded'])delete headers[name];
     if(lan)headers['x-forwarded-proto']='https';
-    const upstream=request({hostname:'127.0.0.1',port:classroomPort,path:'/api/ai-live'+url.search,headers});
+    const upstream=request({hostname:'127.0.0.1',port:classroom?classroomPort:nextPort,path:(classroom?'/api/ai-live':url.pathname)+url.search,headers});
     upstream.setTimeout(5000,()=>upstream.destroy());
     socket.on('error',()=>upstream.destroy());
     socket.on('close',()=>upstream.destroy());
@@ -208,7 +216,7 @@ try{
   server=createServer(proxy);
   server.on('upgrade',upgrade);
   if(lanAddress){
-    lanServer=createSecureServer(classroomTLS(resolve('.saboqchi'),lanAddress),proxy);
+    lanServer=createSecureServer(classroomTLS(resolve(root,'.saboqchi'),lanAddress),proxy);
     lanServer.on('upgrade',upgrade);
     lanServer.on('error',e=>{console.error(e.message);close();});
     lanServer.listen(port+2,lanAddress,()=>console.log('Sinf uchun mahalliy tarmoq: '+inviteOrigin+'/laboratoriyalar/sinf/'));
@@ -216,3 +224,6 @@ try{
   server.on('error',error=>{console.error(error.message);process.exitCode=1;close();});
   server.listen(port,'127.0.0.1',()=>console.log('SaboqchiHackathon: http://127.0.0.1:'+port+'/'));
 }catch(error){console.error(error.message);process.exitCode=1;close();}
+}
+
+if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url)await startSaboqchi();

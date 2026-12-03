@@ -35,6 +35,7 @@ const questionTextKey=text=>text.trim().replace(/\s+/g,' ').toLocaleLowerCase('u
 
 export function createLesson(room, students, json, finishRoom, removePeers, getRoster = () => [], initial = {}, saveReport = () => {}, saveState = () => {}, removeAI = () => {}, saveAI, topicChanged = () => {}) {
   const teacher = initial.teacher ?? randomUUID(), clients=new Map(), reader=initial.reader ?? randomUUID(), blocked=new Set(initial.blocked), removedBuiltins=new Set(initial.removedBuiltins), removedStudents=new Set(initial.removedStudents);
+  const blockedOwners=new Set(initial.blockedOwners);
   const aiEvents=initial.aiEvents?.slice(-180) || [];
   const lessonTimeline=initial.lessonTimeline?.slice(-100) || [];
   function markLesson(text){
@@ -195,7 +196,7 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
   function checkpoint(){
     if(!aiSaved){saveAI(aiState());aiSaved=true;}
     saveState({...snapshot(),teacher,reader,scene,boardWriteId,started,countedMs:counted,timerStarted,answered,dismissed,nextQuestion,
-      students:[...students],blocked:[...blocked],activeQuestions:[...activeQuestions],
+      students:[...students],blocked:[...blocked],blockedOwners:[...blockedOwners],activeQuestions:[...activeQuestions],
       questionRequests:[...questionRequests],topicVersion,lessonTimeline,...(!saveAI?aiState():{}),chatCount,studentChatCount,chatByStudent:[...chatByStudent]});
   }
   function sync(){
@@ -220,7 +221,7 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
     return {title,topic:activeTopic,topicVersion,revision,students:[...builtinIds].filter(id=>!removedBuiltins.has(id)),
       board:boardContext.elements,images:boardContext.images,events:aiEvents.slice(-24)};
   }
-  return {teacher,reader,blocked,checkpoint,recordAI,aiContext,syncRoster:sync,async handle(req,res,url) {
+  return {teacher,reader,blocked,blockedOwners,checkpoint,recordAI,aiContext,syncRoster:sync,async handle(req,res,url) {
     if(closed || url.searchParams.get('room')!==room) return json(res,410,{error:'Dars yakunlangan yoki topilmadi.'});
     if(url.pathname==='/api/events' && req.method==='GET') {
       const access=url.searchParams.get('access');
@@ -250,11 +251,15 @@ export function createLesson(room, students, json, finishRoom, removePeers, getR
     if(d.action==='remove' && host){
       const entry=[...students].find(([,s])=>s.id===d.studentId);
       if(entry){
-        const [key,s]=entry;
-        blocked.add(key);removedStudents.add(s.id);students.delete(key);reactions.delete(s.id);
-        for(const q of questions.values())if(q.studentId===s.id && q.status==='pending')resolveQuestion(q.id,'');
-        removePeers(key);
-        for(const [client,id] of clients)if(id===s.id){send(client,'dismiss','removed');client.end();clients.delete(client);}
+        const owner=entry[1].owner;
+        const matching=owner?[...students].filter(([,student])=>student.owner===owner):[entry];
+        if(owner)blockedOwners.add(owner);
+        for(const [key,student] of matching){
+          blocked.add(key);removedStudents.add(student.id);students.delete(key);reactions.delete(student.id);
+          for(const question of questions.values())if(question.studentId===student.id && question.status==='pending')resolveQuestion(question.id,'');
+          removePeers(key);
+          for(const [client,id] of clients)if(id===student.id){send(client,'dismiss','removed');client.end();clients.delete(client);}
+        }
         sync();return json(res,200,{ok:true,state:snapshot()});
       }
       if(builtinIds.has(d.studentId)){

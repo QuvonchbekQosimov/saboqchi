@@ -4,7 +4,7 @@
 
 Windowsda loyiha ildizidagi **Saboqchi.cmd** faylini oching. Oldindan tayyorlangan Node paketlari va Python muhiti bilan u frontend, FastAPI, jonli sinf va himoya serverlarini ishga tushiradi. Brauzer manzili **http://127.0.0.1:3080/**. Boshqa kompyuterga ko‘chirganda avval quyidagi bog‘liqliklarni o‘rnatish bo‘limiga amal qiling.
 
-Himoyani boshlagan foydalanuvchi himoyachi sifatida kiradi. Ustoz uchun “Ustoz-hakamni taklif qilish” tugmasidan foydalaning. Ikki virtual hakam metodika va natijalar haqida mashq savollarini beradi. Ismni taklif qilingan ustoz o‘zi kiritadi. Himoyachi har bir ustoz uchun rais yoki kengash a’zosi vakolatini tanlab, shaxsiy taklif yaratadi. Rais ovoz berishni vaqtincha to‘xtatib, berilgan ovozlar bilan davom ettirishi mumkin. Qisman qatnashuvda kvorum butun hay’atning yarmidan ko‘pi bo‘lishi kerak. Bunday yakun alohida tasdiqlanadi. Bir xil Wi-Fi tarmog‘ida taklif HTTPS orqali ochiladi. Mahalliy sertifikat uchun ochiq CA fayli ishga tushirilganda `.saboqchi/.local-tls/classroom-ca.cer` manzilida yaratiladi. Jonli Gemini funksiyalari alohida API kalitini talab qiladi.
+Himoyani boshlagan foydalanuvchi himoyachi sifatida kiradi. Ustoz uchun “Ustoz-hakamni taklif qilish” tugmasidan foydalaning. Manba qo‘shilgach, olti virtual kengash vakili PDF sahifalari yoki matn parchalariga tayangan savollar beradi. Ismni taklif qilingan ustoz o‘zi kiritadi. Himoyachi har bir ustoz uchun rais yoki kengash a’zosi vakolatini tanlab, shaxsiy taklif yaratadi. Rais ovoz berishni vaqtincha to‘xtatib, berilgan ovozlar bilan davom ettirishi mumkin. Qisman qatnashuvda kvorum butun hay’atning yarmidan ko‘pi bo‘lishi kerak. Bunday yakun alohida tasdiqlanadi. Bir xil Wi-Fi tarmog‘ida taklif HTTPS orqali ochiladi. Mahalliy sertifikat uchun ochiq CA fayli ishga tushirilganda `.saboqchi/.local-tls/classroom-ca.cer` manzilida yaratiladi. Jonli Gemini funksiyalari alohida API kalitini talab qiladi.
 
 Himoya xonalari `modules/defense/data/rooms` ichida saqlanadi. Jonli dars xonasi, a’zolari, doskasi va hisobotlari `.saboqchi/classroom-reports.sqlite` bazasida, e’lonlar esa asosiy backend bazasida saqlanadi. Har bir hisob alohida sinf ochadi va “O‘tgan darslar” bo‘limidan hisobotlarini ko‘radi. `node scripts/check-classroom.mjs` sinf serverini qayta ishga tushirib, ikki hisob va ma’lumotlarni tiklashni tekshiradi. `npm run test:defense` himoyachi va hakam huquqlarini tekshiradi. `node scripts/check-defense.cjs` ishlayotgan ilovada ikki rol va taklif havolasini alohida brauzer seanslarida sinaydi.
 
@@ -15,11 +15,11 @@ Next.js ilovasi `frontend/` npm workspace’ida, FastAPI serveri `backend/` ichi
 
 ## Hackathon laboratoriyalari
 
-`npm run build` va `npm run hackathon` orqali uch laboratoriyani bitta manzilda oching: http://127.0.0.1:3050/#laboratoriyalar. Birinchi o‘rnatishda quyidagi Python va npm bog‘liqliklari kerak. Keyingi ishga tushirishda mahalliy laboratoriyalar internetga murojaat qilmaydi.
+`npm run build` va `npm run hackathon` orqali uch laboratoriyani bitta manzilda oching: http://127.0.0.1:3050/#laboratoriyalar. Birinchi o‘rnatishda quyidagi Python va npm bog‘liqliklari kerak. Doska, oddiy mashqlar va mahalliy qidiruv internetga bog‘liq emas. Gemini funksiyalari internetdan foydalanadi.
 
 - Jonli dars: Sardor sinfi materiali, Excalidraw, talabalarni taklif qilish, dars boshqaruvi va savol navbati.
 - Ilmiy himoya: komissiya, slayd va hujjatlar, savol-javob, yopiq ovoz va bayonnoma. Ma’lumotlar `modules/defense/data` ichida saqlanadi.
-- O‘zlashtirish: bosh sahifada PDF, TXT yoki matndan qidirish, manba parchalariga asoslangan chat va mashq. Mahalliy FastAPI kalit talab qilmaydi.
+- O‘zlashtirish: alohida sahifada PDF, DOCX, TXT yoki matndan qidirish, manba parchalariga asoslangan chat va mashq. Mahalliy FastAPI kalit talab qilmaydi.
 
 Hackathon serveri loopbackda tinglaydi. Ustoz, talaba va komissiya rollarini bitta kompyuterda turli brauzer oynalari yoki profillarida sinang. Asosiy Saboqchi va Netlify nusxalari alohida ishlaydi.
 
@@ -50,7 +50,7 @@ npm ci
 npm run dev -- --port 3050
 ```
 
-Sayt [127.0.0.1:3050](http://127.0.0.1:3050/) da ochiladi. Ishga tushirish skripti FastAPI’ni ichki 8051-portda ochadi. Next.js brauzerning `/api/*` so‘rovlarini Python’ga yo‘naltiradi. [API holati](http://127.0.0.1:3050/api/health) orqali Python’ga ulanishni tekshirish mumkin. Doska va rejimlar AI ulanishidan mustaqil ochiladi.
+Sayt [127.0.0.1:3050](http://127.0.0.1:3050/) da ochiladi. Ishga tushirish skripti Next.js, FastAPI, jonli sinf va himoyani bitta manzilda ochadi. Standart sozlamada FastAPI ichki 8051-portda ishlaydi. [API holati](http://127.0.0.1:3050/api/health) orqali Python’ga ulanishni tekshirish mumkin. Doska va rejimlar AI ulanishidan mustaqil ochiladi.
 
 Gemini ulanishini faqat Google talablariga mos, vakolatli voyaga yetgan operator sozlaydi va ishlatadi. Kirish kodi faqat shu operatorga beriladi. AI ulanishi holati ish xonasida ko‘rsatiladi. Konfiguratsiya namunasida server muhiti va model identifikatorlari ko‘rsatilgan. Asosiy API kaliti serverda qoladi. Brauzerdagi Gemini Live ulanishi bitta sessiyaga cheklangan vaqtinchalik token ishlatadi. Demo serveri standart holda faqat localhost manzilida tinglaydi.
 
@@ -58,13 +58,13 @@ Gemini ulanishini faqat Google talablariga mos, vakolatli voyaga yetgan operator
 
 ## Foydalanuvchi hisobi
 
-`/royxatdan-otish` sahifasida ism, email va kamida 15 belgili parol bilan lokal hisob ochiladi. `/kirish` va `/hisob` sahifalarida sessiyani ochish, hisob ma’lumotlarini ko‘rish va chiqish mumkin. Parollar scrypt xeshi, sessiyalar esa xeshlangan tokenlar bilan SQLite’da saqlanadi. AI demo ulanishi o‘z kirish kodi bilan ishlaydi.
+`/royxatdan-otish` sahifasida ism, email va kamida 15 belgili parol bilan lokal hisob ochiladi. `/login` yoki `/kirish` orqali hisobga kiriladi. `/hisob` sahifasida hisob ma’lumotlarini ko‘rish va chiqish mumkin. Parollar scrypt xeshi, sessiyalar esa xeshlangan tokenlar bilan SQLite’da saqlanadi. Himoyalangan amallar uchun hisobga kiriladi. Taklif havolasi orqali kirganda sayt sizni asl xonaga qaytaradi.
 
 ## Sinovlar va build
 
 - `npm run typecheck` — TypeScript tekshiruvi.
 - `npm run build` — production build.
-- `npm start -- --port 3050` — build qilingan sayt va Python backendini birga ishga tushirish.
+- `npm start -- --port 3050` — build qilingan sayt va uchala laboratoriyani birga ishga tushirish.
 - `python -m unittest discover -s backend/tests -v` — kirish, limitlar, dars va ovoz API’larini sinov javoblari bilan tekshirish.
 
 Python sozlamalarni muhitdan, `.env.local` va `.env` fayllaridan o‘qiydi. SQLite demo sessiyalari va so‘rov hisoblagichlarini `.saboqchi/backend.sqlite3` faylida saqlaydi. Suhbat, audio, doska va PDF matni bu bazaga yozilmaydi. Eski demo sessiyasidan o‘tishda qayta kirish kerak.
